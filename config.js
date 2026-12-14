@@ -8,7 +8,7 @@ const ZYPHOR_CONFIG = {
 
     SUPABASE_URL: "https://jeroibymnfywfosihilh.supabase.co",
 
-    SUPABASE_ANON_KEY: "COLE_SUA_CHAVE_SB_PUBLISHABLE_AQUI",
+    SUPABASE_ANON_KEY: "sb_publishable_rUZMY2pM6d-jjYhVTiSQUg_7AfhBl1y",
 
     API_URL: "",
 
