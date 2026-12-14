@@ -1,1 +1,284 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090d">
+
+  <meta name="description" content="ZYPhor Dashboard - Gerencie e configure seu servidor Discord.">
+
+  <title>ZYPhor Dashboard</title>
+
+  <link rel="icon" href="https://cdn.discordapp.com/embed/avatars/0.png">
+  <link rel="manifest" href="manifest.json">
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="responsive.css">
+</head>
+
+<body>
+
+  <div id="app">
+
+    <aside class="sidebar" id="sidebar">
+
+      <div class="brand">
+        <div class="brand-icon">Z</div>
+        <div class="brand-info">
+          <h2>ZYPhor</h2>
+          <span>DASHBOARD</span>
+        </div>
+      </div>
+
+      <div class="server-selector">
+        <div class="server-avatar">Z</div>
+        <div class="server-info">
+          <strong>Meu servidor</strong>
+          <span>Servidor selecionado</span>
+        </div>
+        <span class="selector-arrow">⌄</span>
+      </div>
+
+      <nav class="navigation">
+
+        <span class="nav-title">PRINCIPAL</span>
+
+        <button class="nav-item active" data-page="overview">
+          <span>⌂</span>
+          <span>Visão geral</span>
+        </button>
+
+        <button class="nav-item" data-page="servers">
+          <span>▣</span>
+          <span>Servidores</span>
+        </button>
+
+        <span class="nav-title">GERENCIAMENTO</span>
+
+        <button class="nav-item" data-page="moderation">
+          <span>⚖</span>
+          <span>Moderação</span>
+        </button>
+
+        <button class="nav-item" data-page="security">
+          <span>◇</span>
+          <span>Segurança</span>
+        </button>
+
+        <button class="nav-item" data-page="tickets">
+          <span>▤</span>
+          <span>Tickets</span>
+        </button>
+
+        <button class="nav-item" data-page="welcome">
+          <span>✧</span>
+          <span>Boas-vindas</span>
+        </button>
+
+        <button class="nav-item" data-page="automations">
+          <span>⟳</span>
+          <span>Automações</span>
+        </button>
+
+        <span class="nav-title">SISTEMAS</span>
+
+        <button class="nav-item" data-page="economy">
+          <span>◈</span>
+          <span>Economia</span>
+        </button>
+
+        <button class="nav-item" data-page="battle">
+          <span>⚔</span>
+          <span>Batalhas</span>
+        </button>
+
+        <button class="nav-item" data-page="music">
+          <span>♫</span>
+          <span>Música</span>
+        </button>
+
+        <button class="nav-item" data-page="levels">
+          <span>▴</span>
+          <span>Níveis e recompensas</span>
+        </button>
+
+        <button class="nav-item" data-page="creator">
+          <span>✦</span>
+          <span>Creator</span>
+        </button>
+
+        <span class="nav-title">CONFIGURAÇÕES</span>
+
+        <button class="nav-item" data-page="statistics">
+          <span>▥</span>
+          <span>Estatísticas</span>
+        </button>
+
+        <button class="nav-item" data-page="integrations">
+          <span>⌘</span>
+          <span>Integrações</span>
+        </button>
+
+        <button class="nav-item" data-page="settings">
+          <span>⚙</span>
+          <span>Configurações</span>
+        </button>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="bot-status">
+          <span class="status-dot"></span>
+          <div>
+            <strong>ZYPhor Bot</strong>
+            <small>Aguardando conexão</small>
+          </div>
+        </div>
+
+        <div class="user-profile">
+          <div class="user-avatar">U</div>
+          <div>
+            <strong>Minha conta</strong>
+            <small>Usuário</small>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
+            ☰
+          </button>
+
+          <div>
+            <h1 id="pageTitle">Visão geral</h1>
+            <p id="pageDescription">Bem-vindo ao ZYPhor Dashboard.</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-button" id="notificationsButton" aria-label="Notificações">
+            ♧
+          </button>
+
+          <button class="account-button">
+            <span class="user-avatar small">U</span>
+            <span>Minha conta</span>
+          </button>
+        </div>
+
+      </header>
+
+      <section class="page-content" id="pageContent">
+
+        <div class="welcome-banner">
+          <div>
+            <span class="welcome-label">ZYPhor DASHBOARD</span>
+            <h2>Controle seu servidor.</h2>
+            <p>Gerencie os recursos do ZYPhor em um único lugar.</p>
+          </div>
+
+          <div class="welcome-decoration">Z</div>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h2>Visão geral</h2>
+            <p>Resumo do seu ambiente.</p>
+          </div>
+
+          <span class="connection-label">
+            <span class="status-dot"></span>
+            Aguardando API
+          </span>
+        </div>
+
+        <div class="stats-grid">
+
+          <article class="stat-card">
+            <span class="stat-label">Servidores</span>
+            <strong>--</strong>
+            <small>Aguardando dados</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Membros</span>
+            <strong>--</strong>
+            <small>Aguardando dados</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Módulos ativos</span>
+            <strong>--</strong>
+            <small>Aguardando dados</small>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Status do bot</span>
+            <strong class="stat-pending">Offline</strong>
+            <small>API ainda não conectada</small>
+          </article>
+
+        </div>
+
+        <div class="content-grid">
+
+          <article class="dashboard-card">
+            <div class="card-heading">
+              <div>
+                <h3>Atividade recente</h3>
+                <p>Eventos do seu servidor.</p>
+              </div>
+            </div>
+
+            <div class="empty-state">
+              <div class="empty-icon">◷</div>
+              <strong>Nenhuma atividade disponível</strong>
+              <p>As atividades aparecerão aqui quando a API estiver conectada.</p>
+            </div>
+          </article>
+
+          <article class="dashboard-card">
+            <div class="card-heading">
+              <div>
+                <h3>Central do ZYPhor</h3>
+                <p>Acesso rápido.</p>
+              </div>
+            </div>
+
+            <div class="quick-actions">
+              <button data-page="moderation">Moderação <span>→</span></button>
+              <button data-page="security">Segurança <span>→</span></button>
+              <button data-page="tickets">Tickets <span>→</span></button>
+              <button data-page="settings">Configurações <span>→</span></button>
+            </div>
+          </article>
+
+        </div>
+
+        <footer class="footer">
+          <span>ZYPhor Dashboard</span>
+          <span>Versão 1.0.0</span>
+        </footer>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <script src="config.js"></script>
+  <script src="components.js"></script>
+  <script src="translations.js"></script>
+  <script src="navigation.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
