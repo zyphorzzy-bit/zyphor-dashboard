@@ -1,1 +1,13 @@
 
+{
+  "name": "ZYPhor Dashboard",
+  "short_name": "ZYPhor",
+  "description": "Gerencie e configure seu servidor Discord com o ZYPhor Dashboard.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090d",
+  "theme_color": "#09090d",
+  "lang": "pt-BR",
+  "icons": []
+}
