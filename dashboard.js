@@ -210,54 +210,118 @@ const ZYPhorDashboard = {
     container.replaceChildren();
 
     const banner = this.el("section", "welcome-banner");
-    banner.append(
-      this.el("h2", "", "ZYPhor Dashboard"),
-      this.el("p", "", "Gerencie seus servidores e o Gojo em um só lugar.")
+    const heroCopy = this.el("div", "hero-copy");
+    heroCopy.append(
+      this.el("span", "welcome-label", "PAINEL DE CONTROLE"),
+      this.el("h2", "", "O seu Gojo. Do seu jeito."),
+      this.el("p", "", "Gerencie seus servidores, acompanhe seus recursos e personalize sua experiência com a ZYPhor.")
     );
+    const heroMark = this.el("div", "welcome-decoration", "五条");
+    heroMark.setAttribute("aria-hidden", "true");
+    banner.append(heroCopy, heroMark);
     container.appendChild(banner);
 
     const heading = this.el("div", "section-heading");
-    heading.append(
+    const headingCopy = this.el("div");
+    headingCopy.append(
       this.el("h2", "", "Visão geral"),
-      this.el(
-        "p",
-        "",
-        this.apiAvailable
-          ? "Conexão com a API estabelecida."
-          : "Aguardando conexão com a API do Gojo."
-      )
+      this.el("p", "", this.apiAvailable
+        ? "Dados recebidos da API do Gojo."
+        : "Aguardando conexão com a API do Gojo.")
     );
+    const connection = this.el("span", "connection-label",
+      this.apiAvailable ? "● API conectada" : "● API pendente");
+    heading.append(headingCopy, connection);
     container.appendChild(heading);
 
     const members = this.servers.reduce(
-      (sum, server) => sum + (Number(server.memberCount) || 0),
-      0
+      (sum, server) => sum + (Number(server.memberCount) || 0), 0
     );
-
     const vip = this.servers.filter(
       server => String(server.plan).toLowerCase() === "vip"
     ).length;
 
     const grid = this.el("div", "stats-grid");
-
     [
-      ["Servidores", this.apiAvailable ? this.formatNumber(this.servers.length) : "--"],
-      ["Membros", this.apiAvailable ? this.formatNumber(members) : "--"],
+      ["Servidores conectados", this.apiAvailable ? this.formatNumber(this.servers.length) : "--"],
+      ["Membros alcançados", this.apiAvailable ? this.formatNumber(members) : "--"],
       ["Servidores VIP", this.apiAvailable ? this.formatNumber(vip) : "--"],
-      ["API", this.apiAvailable ? "Conectada" : "Pendente"]
+      ["Status da API", this.apiAvailable ? "Online" : "Pendente"]
     ].forEach(([label, value]) => {
       const item = this.el("article", "stat-card");
-      item.append(
-        this.el("span", "stat-label", label),
-        this.el("strong", "", value)
-      );
+      item.append(this.el("span", "stat-label", label), this.el("strong", "", value));
       grid.appendChild(item);
     });
+    container.appendChild(grid);
 
-    container.append(
-      grid,
-      this.button("Visualizar meus servidores", () => this.render("servers"))
+    const lowerGrid = this.el("div", "overview-grid");
+    const plansCard = this.el("section", "dashboard-card overview-plans");
+    const plansHeading = this.el("div", "card-heading");
+    plansHeading.append(
+      this.el("h3", "", "Planos VIP"),
+      this.el("p", "", "Desbloqueie mais possibilidades para o seu Gojo.")
     );
+    plansCard.appendChild(plansHeading);
+
+    const planOptions = this.el("div", "plan-preview-grid");
+    const plans = [
+      {
+        name: "VIP Mensal",
+        price: window.ZYPHOR_CONFIG?.PLANS?.MONTHLY?.price ?? 7.90,
+        period: "por mês",
+        note: "Acesso por 30 dias"
+      },
+      {
+        name: "VIP Anual",
+        price: window.ZYPHOR_CONFIG?.PLANS?.YEARLY?.price ?? 90.70,
+        period: "por ano",
+        note: "Acesso por 365 dias",
+        featured: true
+      }
+    ];
+
+    plans.forEach(plan => {
+      const card = this.el("article", plan.featured ? "plan-preview featured" : "plan-preview");
+      card.append(
+        this.el("span", "plan-preview-name", plan.name),
+        this.el("strong", "plan-preview-price", this.formatMoney(plan.price)),
+        this.el("span", "plan-preview-period", plan.period),
+        this.el("small", "plan-preview-note", plan.note)
+      );
+      planOptions.appendChild(card);
+    });
+    plansCard.append(planOptions, this.button("Conhecer planos VIP", () => this.render("plans")));
+    lowerGrid.appendChild(plansCard);
+
+    const featuresCard = this.el("section", "dashboard-card overview-features");
+    const featureHeading = this.el("div", "card-heading");
+    featureHeading.append(
+      this.el("h3", "", "Recursos VIP"),
+      this.el("p", "", "Personalize o visual e a experiência do Gojo.")
+    );
+    const featureList = this.el("div", "feature-list");
+    [
+      "Personalizar avatar do Gojo",
+      "Trocar banner do bot",
+      "Alterar nome e biografia",
+      "Usar prefixo personalizado",
+      "Acessar recursos da loja VIP"
+    ].forEach(label => {
+      const item = this.el("div", "feature-item");
+      item.append(this.el("span", "feature-check", "✓"), this.el("span", "", label));
+      featureList.appendChild(item);
+    });
+    featuresCard.append(featureHeading, featureList);
+    lowerGrid.appendChild(featuresCard);
+
+    container.appendChild(lowerGrid);
+
+    const actions = this.el("div", "overview-actions");
+    actions.append(
+      this.button("Visualizar meus servidores", () => this.render("servers"), "secondary-button"),
+      this.button("Abrir configurações", () => this.render("settings"), "primary-button")
+    );
+    container.appendChild(actions);
   },
 
   renderServers() {
