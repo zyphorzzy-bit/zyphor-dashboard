@@ -211,3 +211,35 @@ td { color: #dce2e8; }
 *::-webkit-scrollbar-thumb { border-radius: 10px; background: #35414d; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+
+/* OVERVIEW — HERO, PLANOS E RECURSOS */
+.hero-copy { position: relative; z-index: 1; max-width: 650px; }
+.overview-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-top: 15px; }
+.overview-plans, .overview-features { min-height: 0; }
+.plan-preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 13px; }
+.plan-preview {
+  min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  padding: 15px; border: 1px solid var(--border); border-radius: 13px; background: #0d1116;
+}
+.plan-preview.featured { border-color: #287c8b; background: linear-gradient(145deg, #14242b, #10161c); }
+.plan-preview-name { color: #cbd5df; font-size: 11px; font-weight: 750; }
+.plan-preview-price { margin-top: 3px; font-size: clamp(19px, 2vw, 25px); line-height: 1.1; letter-spacing: -.04em; }
+.plan-preview-period { color: var(--muted); font-size: 10px; }
+.plan-preview-note { margin-top: 5px; color: #84909d; font-size: 9px; }
+.overview-plans > .primary-button { width: 100%; }
+.feature-list { display: flex; flex-direction: column; gap: 13px; margin-top: 21px; }
+.feature-item { display: flex; align-items: center; gap: 10px; color: #d5dce3; font-size: 11px; }
+.feature-check { width: 19px; height: 19px; flex: 0 0 19px; display: grid; place-items: center; border: 1px solid #286b77; border-radius: 50%; color: var(--accent); background: #10252b; font-size: 11px; font-weight: 900; }
+.overview-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
+.overview-actions button { min-width: 190px; }
+@media (max-width: 900px) {
+  .overview-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .plan-preview-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .plan-preview { padding: 11px; }
+  .plan-preview-price { font-size: 18px; }
+  .overview-actions { flex-direction: column; }
+  .overview-actions button { width: 100%; }
+}
