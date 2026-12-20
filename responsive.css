@@ -1,0 +1,234 @@
+/* ZYPHOR DASHBOARD — RESPONSIVIDADE */
+
+/* NOTEBOOKS E TELAS MÉDIAS */
+@media (max-width: 1200px) {
+  .sidebar {
+    width: 235px;
+  }
+
+  .main-content {
+    width: calc(100% - 235px);
+    margin-left: 235px;
+  }
+
+  .page-content {
+    padding: 22px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* TABLETS */
+@media (max-width: 900px) {
+  .sidebar {
+    width: 250px;
+  }
+
+  .main-content {
+    width: calc(100% - 250px);
+    margin-left: 250px;
+  }
+
+  .page-content {
+    padding: 18px;
+  }
+
+  .welcome-banner {
+    min-height: 160px;
+  }
+}
+
+/* CELULARES E TABLETS PEQUENOS */
+@media (max-width: 760px) {
+  .sidebar {
+    width: min(290px, 85vw);
+    transform: translateX(-105%);
+    transition: transform .25s ease;
+    z-index: 100;
+    box-shadow: none;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: 15px 0 50px #00000090;
+  }
+
+  .main-content {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .menu-toggle {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .topbar {
+    min-height: 70px;
+    padding: 12px 16px;
+  }
+
+  .topbar h1 {
+    font-size: 16px;
+  }
+
+  .topbar p {
+    font-size: 10px;
+  }
+
+  .account-button > span:last-child {
+    display: none;
+  }
+
+  .page-content {
+    padding: 16px;
+  }
+
+  .welcome-banner {
+    min-height: 150px;
+    padding: 20px;
+  }
+
+  .welcome-banner h2 {
+    font-size: 22px;
+  }
+
+  .welcome-banner p {
+    max-width: 240px;
+    line-height: 1.5;
+  }
+
+  .welcome-decoration {
+    font-size: 100px;
+    padding-right: 0;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 15px;
+    min-width: 0;
+  }
+
+  .stat-card strong {
+    font-size: 21px;
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-card {
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .connection-label {
+    font-size: 9px;
+  }
+}
+
+/* CELULARES PEQUENOS */
+@media (max-width: 420px) {
+  .topbar {
+    padding: 11px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .icon-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .account-button {
+    padding: 4px;
+  }
+
+  .page-content {
+    padding: 12px;
+  }
+
+  .welcome-banner {
+    padding: 16px;
+  }
+
+  .welcome-banner h2 {
+    font-size: 19px;
+  }
+
+  .welcome-decoration {
+    font-size: 70px;
+  }
+
+  .stats-grid {
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 12px;
+  }
+
+  .stat-card strong {
+    font-size: 18px;
+  }
+
+  .stat-card small {
+    font-size: 9px;
+  }
+
+  .section-heading h2 {
+    font-size: 15px;
+  }
+
+  .footer {
+    font-size: 9px;
+    gap: 10px;
+  }
+}
+
+/* PC E MONITORES GRANDES */
+@media (min-width: 1500px) {
+  .page-content {
+    padding: 35px;
+  }
+
+  .stats-grid {
+    gap: 20px;
+  }
+
+  .stat-card {
+    padding: 24px;
+  }
+
+  .dashboard-card {
+    padding: 24px;
+  }
+}
+
+/* ACESSIBILIDADE */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
