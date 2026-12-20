@@ -1,4 +1,3 @@
-
 /* =====================================
    ZYPHOR DASHBOARD
    CONFIGURAÇÕES GERAIS
@@ -16,7 +15,8 @@ const ZYPHOR_CONFIG = Object.freeze({
   SUPABASE_ANON_KEY:
     "sb_publishable_rUZMY2pM6d-jjYhVTiSQUg_7AfhBl1y",
 
-  API_URL: "",
+  API_URL:
+    "https://gojo-zyphor.fadehost.app",
 
   SUPPORT_URL:
     "https://discord.gg/7NMvAFPNgD",
@@ -26,6 +26,12 @@ const ZYPHOR_CONFIG = Object.freeze({
   DEFAULT_LANGUAGE: "pt-BR",
 
   PLANS: {
+    FREE: {
+      name: "Free",
+      price: 0,
+      durationDays: null
+    },
+
     MONTHLY: {
       name: "VIP Mensal",
       price: 7.90,
@@ -34,7 +40,7 @@ const ZYPHOR_CONFIG = Object.freeze({
 
     YEARLY: {
       name: "VIP Anual",
-      price: 94.80,
+      price: 90.70,
       durationDays: 365
     }
   },
@@ -46,7 +52,9 @@ const ZYPHOR_CONFIG = Object.freeze({
     SERVER_BIO: true,
     SERVER_PREFIX: true,
     VIP_STORE: true
-  }
+  },
+
+  OWNER_ID: "1533306874513068093"
 });
 
 window.ZYPHOR_CONFIG = ZYPHOR_CONFIG;
