@@ -2,12 +2,13 @@
 {
   "name": "ZYPhor Dashboard",
   "short_name": "ZYPhor",
-  "description": "Gerencie e configure seu servidor Discord com o ZYPhor Dashboard.",
+  "description": "Gerencie seus servidores Discord e configure o Gojo pelo ZYPhor Dashboard.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#09090d",
-  "theme_color": "#09090d",
+  "orientation": "any",
+  "background_color": "#090909",
+  "theme_color": "#111111",
   "lang": "pt-BR",
-  "icons": []
+  "categories": ["utilities", "productivity"]
 }
