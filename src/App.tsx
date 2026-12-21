@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, CreditCard,
@@ -307,10 +308,10 @@ function App() {
   );
 }
 
-function NavButton({active, icon, onClick, children}: {active:boolean; icon:React.ReactNode; onClick:()=>void; children:React.ReactNode}) {
+function NavButton({active, icon, onClick, children}: {active:boolean; icon:ReactNode; onClick:()=>void; children:ReactNode}) {
   return <button className={`nav-item ${active ? "active" : ""}`} onClick={onClick}>{icon}<span>{children}</span></button>;
 }
-function Stat({icon,label,value}: {icon:React.ReactNode;label:string;value:string}) {
+function Stat({icon,label,value}: {icon:ReactNode;label:string;value:string}) {
   return <div className="stat-card"><div className="stat-icon">{icon}</div><small>{label}</small><strong>{value}</strong></div>;
 }
 function ServerGrid({servers,onSelect,empty}: {servers:ServerInfo[];onSelect:(server:ServerInfo)=>void;empty:string}) {
