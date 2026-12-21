@@ -77,7 +77,10 @@ function App() {
   const [isOwner, setIsOwner] = useState(false);
   const [page, setPage] = useState<Page>("overview");
   const [selected, setSelected] = useState<ServerInfo | null>(null);
-  const [serverData, setServerData] = useState<ServerPayload["server"] | null>(null);\n  const [serverOptions, setServerOptions] = useState<ServerOptions | null>(null);\n  const [managerUserId, setManagerUserId] = useState("");\n  const [managerRoleId, setManagerRoleId] = useState("");
+  const [serverData, setServerData] = useState<ServerPayload["server"] | null>(null);
+  const [serverOptions, setServerOptions] = useState<ServerOptions | null>(null);
+  const [managerUserId, setManagerUserId] = useState("");
+  const [managerRoleId, setManagerRoleId] = useState("");
   const [busy, setBusy] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -201,7 +204,11 @@ function App() {
     if (!selected) return;
     setBusy(true);
     try {
-      const settings: Record<string, string | null> = { language };\n      if (serverOptions?.canSetManager) {\n        settings.managerUserId = managerUserId || null;\n        settings.managerRoleId = managerRoleId || null;\n      }
+      const settings: Record<string, string | null> = { language };
+      if (serverOptions?.canSetManager) {
+        settings.managerUserId = managerUserId || null;
+        settings.managerRoleId = managerRoleId || null;
+      }
       if ((serverData?.plan?.id || "free") === "vip") settings.prefix = prefix.trim();
       if (settings.prefix && !/^[^\s]{1,5}$/.test(settings.prefix)) throw new Error("O prefixo deve ter de 1 a 5 caracteres, sem espaços.");
       await api(`/servers/${encodeURIComponent(selected.id)}/settings`, token, { method: "PUT", body: JSON.stringify(settings) });
