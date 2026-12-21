@@ -36,6 +36,9 @@ type Page =
   | "settings"
   | "security"
   | "automation"
+  | "ai"
+  | "instagram"
+  | "antiBan"
   | "identity"
   | "plans"
   | "store"
@@ -85,6 +88,10 @@ type AutomationPayload = {
   channels?: Array<{ id: string; name: string }>;
 };
 type SniperDashboard = { enabled: boolean; forumId: string | null };
+type AISettings = { enabled: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean };
+type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null };
+type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
+type EmojiSettings = { like: string; trash: string; instagram: string; heart: string; link: string };
 
 type Notice = {
   message: string;
@@ -278,6 +285,13 @@ function App() {
   const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
   const [sniperAvailable, setSniperAvailable] = useState(false);
+  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, channelId: null, staffChannelId: null, ticketEnabled: false });
+  const [aiConfigured, setAIConfigured] = useState(false);
+  const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
+  const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: true, approvalRequired: false, feedChannelId: null });
+  const [emojiSettings, setEmojiSettings] = useState<EmojiSettings>({ like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
+  const [antiBanSettings, setAntiBanSettings] = useState<AntiBanSettings>({ enabled: false, protectedRoleId: null, authorizedRoleId: null });
+  const [antiBanRoles, setAntiBanRoles] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
   const [managerUserId, setManagerUserId] = useState("");
   const [managerRoleId, setManagerRoleId] = useState("");
@@ -659,6 +673,35 @@ function App() {
     return () => { active = false; };
   }, [page, token]);
 
+
+  useEffect(() => {
+    if (!selected || !token || !["ai", "instagram", "antiBan"].includes(page)) return;
+    let active = true;
+    const guild = encodeURIComponent(selected.id);
+    const requests: Promise<unknown>[] = [];
+    if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
+      if (!active) return;
+      setAISettings(result.ai || { enabled: false, channelId: null, staffChannelId: null, ticketEnabled: false });
+      setAIConfigured(result.configured === true);
+      setAIChannels(result.channels || []);
+    }));
+    if (page === "instagram") requests.push(api<{ instagram?: InstagramSettings; emojiSettings?: EmojiSettings; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/instagram`, token).then(result => {
+      if (!active) return;
+      setInstagramSettings(result.instagram || { enabled: true, approvalRequired: false, feedChannelId: null });
+      setEmojiSettings(result.emojiSettings || { like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
+      setAIChannels(result.channels || []);
+    }));
+    if (page === "antiBan") requests.push(api<{ antiBan?: AntiBanSettings; roles?: Array<{ id: string; name: string; position: number }> }>(`/servers/${guild}/anti-ban`, token).then(result => {
+      if (!active) return;
+      setAntiBanSettings(result.antiBan || { enabled: false, protectedRoleId: null, authorizedRoleId: null });
+      setAntiBanRoles(result.roles || []);
+    }));
+    Promise.all(requests).catch(error => {
+      if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar este módulo.", "error");
+    });
+    return () => { active = false; };
+  }, [page, selected?.id, token, notify]);
+
   const pageTitle = useMemo(
     () =>
       ({
@@ -667,6 +710,9 @@ function App() {
         settings: "Configurações do servidor",
         security: "Segurança e Anti",
         automation: "Logs e Username Sniper",
+        ai: "Inteligência Artificial",
+        instagram: "Instagram da Comunidade",
+        antiBan: "Proteção Anti-Ban",
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
         store: "Loja ZYPhor",
@@ -816,6 +862,51 @@ function App() {
     } finally { setBusy(false); }
   }
 
+
+
+  async function saveAISettings(next: AISettings) {
+    if (!selected) return;
+    setAISettings(next);
+    try {
+      const result = await api<{ ai: AISettings }>(`/servers/${encodeURIComponent(selected.id)}/ai`, token, {
+        method: "PUT", body: JSON.stringify(next)
+      });
+      setAISettings(result.ai);
+      notify("Configuração da IA salva.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar a IA.", "error");
+    }
+  }
+
+  async function saveInstagramSettings(next: InstagramSettings, emojis = emojiSettings) {
+    if (!selected) return;
+    setInstagramSettings(next);
+    setEmojiSettings(emojis);
+    try {
+      const result = await api<{ instagram: InstagramSettings; emojiSettings: EmojiSettings }>(`/servers/${encodeURIComponent(selected.id)}/instagram`, token, {
+        method: "PUT", body: JSON.stringify({ ...next, emojis })
+      });
+      setInstagramSettings(result.instagram);
+      setEmojiSettings(result.emojiSettings);
+      notify("Instagram, canal e emojis salvos.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar o Instagram.", "error");
+    }
+  }
+
+  async function saveAntiBan(next: AntiBanSettings) {
+    if (!selected) return;
+    setAntiBanSettings(next);
+    try {
+      const result = await api<{ antiBan: AntiBanSettings }>(`/servers/${encodeURIComponent(selected.id)}/anti-ban`, token, {
+        method: "PUT", body: JSON.stringify(next)
+      });
+      setAntiBanSettings(result.antiBan);
+      notify("Proteção anti-ban salva.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar o anti-ban.", "error");
+    }
+  }
 
   async function setupLogs() {
     if (!selected) return;
@@ -1144,6 +1235,9 @@ function App() {
           >
             Planos e recursos
           </NavButton>
+          <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
+          <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
+          <NavButton active={page === "antiBan"} icon={<ShieldCheck size={18} />} onClick={() => { if (selected) setPage("antiBan"); else go("servers"); }}>Proteção Anti-Ban</NavButton>
           <NavButton active={page === "automation"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("automation"); else go("servers"); }}>
             Logs e Username Sniper
           </NavButton>
@@ -1553,6 +1647,84 @@ function App() {
                   </button>}
                 </div>
               )}
+            </>
+          )}
+
+          {page === "ai" && (
+            <>
+              <div className="section-heading"><div><h2>Inteligência Artificial do Gojo</h2><p>Defina o canal fixo da IA e o canal da equipe.</p></div><span className={aiSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{aiSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a IA." /> : <>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Respostas por texto</h3><p className="card-help">{aiConfigured ? "Groq está configurada no bot." : "A chave GROQ_API_KEY ainda não foi detectada pelo bot."}</p></div><Toggle checked={aiSettings.enabled} disabled={!aiConfigured} onChange={value => void saveAISettings({ ...aiSettings, enabled: value })} /></div>
+                  <label className="field-label">Canal fixo onde o Gojo responde
+                    <select disabled={!aiSettings.enabled} value={aiSettings.channelId || ""} onChange={event => void saveAISettings({ ...aiSettings, channelId: event.target.value || null })}>
+                      <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="field-label">Canal da equipe / staff
+                    <select disabled={!aiSettings.enabled} value={aiSettings.staffChannelId || ""} onChange={event => void saveAISettings({ ...aiSettings, staffChannelId: event.target.value || null })}>
+                      <option value="">Não encaminhar para staff</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                    </select>
+                  </label>
+                  <small>Quando alguém pedir atendimento humano, o Gojo encaminha a solicitação para o canal da equipe configurado.</small>
+                </div>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>IA dentro dos tickets</h3><p className="card-help">O Gojo também pode responder nos atendimentos abertos.</p></div><Toggle checked={aiSettings.ticketEnabled} disabled={!aiSettings.enabled} onChange={value => void saveAISettings({ ...aiSettings, ticketEnabled: value })} /></div>
+                </div>
+                <div className="content-card">
+                  <h3>Voz e áudio do Gojo</h3>
+                  <p className="card-help">A resposta em texto já usa Groq. O TTS atual da Groq não oferece voz em português brasileiro; não vou ativar uma voz em inglês fingindo que é a voz PT-BR do Gojo.</p>
+                  <small>O módulo de voz fica separado até conectar um provedor de áudio compatível com português.</small>
+                </div>
+                <div className="content-card">
+                  <h3>Ações de configuração pela IA</h3>
+                  <p className="card-help">A IA poderá executar mudanças permitidas somente após verificar as permissões do solicitante e confirmar ações importantes. Essa camada de execução ainda não está ligada; não vou mostrar um botão que finja executar ações.</p>
+                </div>
+              </>}
+            </>
+          )}
+
+          {page === "instagram" && (
+            <>
+              <div className="section-heading"><div><h2>Instagram da Comunidade</h2><p>Configure o feed, o canal e os emojis de interação.</p></div><span className={instagramSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{instagramSettings.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar o feed." /> : <div className="content-card">
+                <div className="security-master"><div><h3>Feed da comunidade</h3><p className="card-help">Ativa ou desativa as publicações do Instagram interno do Gojo.</p></div><Toggle checked={instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, enabled: value })} /></div>
+                <label className="field-label">Canal onde as publicações aparecem
+                  <select disabled={!instagramSettings.enabled} value={instagramSettings.feedChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, feedChannelId: event.target.value || null })}>
+                    <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                  </select>
+                </label>
+                <div className="security-master"><span>Exigir aprovação da staff antes de publicar</span><Toggle checked={instagramSettings.approvalRequired} disabled={!instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, approvalRequired: value })} /></div>
+                <h3>Emojis de interação</h3>
+                <p className="card-help">Personalize os emojis usados nas ações de curtida, excluir, Instagram, coração e link.</p>
+                {([["like","Curtida"],["trash","Excluir"],["instagram","Instagram"],["heart","Coração"],["link","Link"]] as const).map(([key,label]) => (
+                  <label className="field-label" key={key}>{label}
+                    <input value={emojiSettings[key]} maxLength={100} disabled={!instagramSettings.enabled} onChange={event => setEmojiSettings(current => ({ ...current, [key]: event.target.value }))} />
+                  </label>
+                ))}
+                <button className="primary-btn" disabled={!instagramSettings.enabled} onClick={() => void saveInstagramSettings(instagramSettings, emojiSettings)}>Salvar Instagram e emojis</button>
+              </div>}
+            </>
+          )}
+
+          {page === "antiBan" && (
+            <>
+              <div className="section-heading"><div><h2>Proteção Anti-Ban</h2><p>Proteja membros que possuem um cargo específico.</p></div><span className={antiBanSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{antiBanSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a proteção." /> : <div className="content-card">
+                <div className="security-master"><div><h3>Ativar proteção de cargo</h3><p className="card-help">Se alguém retirar o cargo protegido de um membro, o Gojo tentará restaurá-lo automaticamente.</p></div><Toggle checked={antiBanSettings.enabled} onChange={value => void saveAntiBan({ ...antiBanSettings, enabled: value })} /></div>
+                <label className="field-label">Cargo protegido
+                  <select disabled={!antiBanSettings.enabled} value={antiBanSettings.protectedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, protectedRoleId: event.target.value || null }))}>
+                    <option value="">Selecione o cargo protegido</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+                  </select>
+                </label>
+                <label className="field-label">Único cargo autorizado a banir quem tem o cargo protegido
+                  <select disabled={!antiBanSettings.enabled} value={antiBanSettings.authorizedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, authorizedRoleId: event.target.value || null }))}>
+                    <option value="">Selecione o cargo autorizado</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+                  </select>
+                </label>
+                <p className="card-help">O dono do servidor continua com controle total. Para ativar, salve os dois cargos; o Gojo precisa ter Gerenciar Cargos e ficar acima do cargo protegido.</p>
+                <button className="primary-btn" onClick={() => void saveAntiBan(antiBanSettings)}>Salvar proteção</button>
+              </div>}
             </>
           )}
 
