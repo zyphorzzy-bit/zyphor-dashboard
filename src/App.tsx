@@ -267,6 +267,9 @@ function App() {
 
   const [prefix, setPrefix] = useState("z.");
   const [language, setLanguage] = useState("pt-BR");
+  const [savedSettingsSnapshot, setSavedSettingsSnapshot] = useState("");
+  const [savedSecuritySnapshot, setSavedSecuritySnapshot] = useState("");
+  const [savedIdentitySnapshot, setSavedIdentitySnapshot] = useState("");
 
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
@@ -408,8 +411,12 @@ function App() {
 
         setServerData(data);
         setServerOptions(options);
-        setSecurityConfig({ ...DEFAULT_SECURITY, ...(securityResult.security || {}) });
-        setIdentityConfig({ ...DEFAULT_IDENTITY, ...(identityResult.identity || {}), enabled: { ...DEFAULT_IDENTITY.enabled, ...(identityResult.identity?.enabled || {}) } });
+        const nextSecurity = { ...DEFAULT_SECURITY, ...(securityResult.security || {}) };
+        const nextIdentity = { ...DEFAULT_IDENTITY, ...(identityResult.identity || {}), enabled: { ...DEFAULT_IDENTITY.enabled, ...(identityResult.identity?.enabled || {}) } };
+        setSecurityConfig(nextSecurity);
+        setSavedSecuritySnapshot(JSON.stringify(nextSecurity));
+        setIdentityConfig(nextIdentity);
+        setSavedIdentitySnapshot(JSON.stringify(nextIdentity));
         setIdentityCapabilities(identityResult.capabilities || { avatar: false, banner: false, name: false, bio: false });
 
         setManagerUserId(
@@ -433,6 +440,12 @@ function App() {
             ? settings.language
             : "pt-BR"
         );
+        setSavedSettingsSnapshot(JSON.stringify({
+          language: typeof settings.language === "string" ? settings.language : "pt-BR",
+          prefix: typeof settings.prefix === "string" ? settings.prefix : "z.",
+          managerUserId: options.permissions?.managerUserId || "",
+          managerRoleId: options.permissions?.managerRoleId || ""
+        }));
       } catch (error) {
         setServerData(null);
 
@@ -691,6 +704,7 @@ function App() {
       );
 
       setServerData(refreshed.server || null);
+      setSavedSettingsSnapshot(JSON.stringify({ language, prefix, managerUserId, managerRoleId }));
 
       notify("Configurações salvas.", "success");
     } catch (error) {
@@ -714,6 +728,7 @@ function App() {
         token,
         { method: "PUT", body: JSON.stringify(securityConfig) }
       );
+      setSavedSecuritySnapshot(JSON.stringify(securityConfig));
       notify("Configurações de segurança salvas e aplicadas.", "success");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível salvar a segurança.", "error");
@@ -727,7 +742,9 @@ function App() {
     setBusy(true);
     try {
       const result = await api<{ identity: IdentityConfig }>("/servers/" + encodeURIComponent(selected.id) + "/identity", token, { method: "PUT", body: JSON.stringify(identityConfig) });
-      setIdentityConfig({ ...DEFAULT_IDENTITY, ...(result.identity || {}) });
+      const nextIdentity = { ...DEFAULT_IDENTITY, ...(result.identity || {}), enabled: { ...DEFAULT_IDENTITY.enabled, ...(result.identity?.enabled || {}) } };
+      setIdentityConfig(nextIdentity);
+      setSavedIdentitySnapshot(JSON.stringify(nextIdentity));
       notify("Personalização deste servidor salva.", "success");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível salvar a personalização.", "error");
@@ -1399,7 +1416,7 @@ function App() {
                     </>
                   )}
 
-                  <button
+                  {JSON.stringify({ language, prefix, managerUserId, managerRoleId }) !== savedSettingsSnapshot && <button
                     className="primary-btn"
                     onClick={() => void saveSettings()}
                     disabled={busy}
@@ -1408,7 +1425,7 @@ function App() {
                     {busy
                       ? "Salvando..."
                       : "Salvar configurações"}
-                  </button>
+                  </button>}
                 </div>
               )}
             </>
@@ -1422,7 +1439,7 @@ function App() {
                 <div className="content-card"><h3>Banner</h3><p className="card-help">Banner visual dos painéis deste servidor.</p><Toggle checked={identityConfig.enabled.banner} disabled={!identityCapabilities.banner} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, banner: value } }))} /><label className="field-label">URL do banner<input value={identityConfig.bannerUrl} disabled={!identityCapabilities.banner} onChange={event => setIdentityConfig(current => ({ ...current, bannerUrl: event.target.value }))} placeholder="https://..." /></label>{!identityCapabilities.banner && <small>Disponível com VIP ativo.</small>}</div>
                 <div className="content-card"><h3>Nome do bot</h3><p className="card-help">Altera o apelido do Gojo somente neste servidor.</p><Toggle checked={identityConfig.enabled.name} disabled={!identityCapabilities.name} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, name: value } }))} /><label className="field-label">Nome personalizado<input value={identityConfig.name} maxLength={32} disabled={!identityCapabilities.name} onChange={event => setIdentityConfig(current => ({ ...current, name: event.target.value }))} placeholder="Nome do Gojo" /></label>{!identityCapabilities.name && <small>Disponível com VIP ativo.</small>}</div>
                 <div className="content-card"><h3>Bio</h3><p className="card-help">Descrição da identidade visual do Gojo neste servidor.</p><Toggle checked={identityConfig.enabled.bio} disabled={!identityCapabilities.bio} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, bio: value } }))} /><label className="field-label">Descrição<input value={identityConfig.bio} maxLength={190} disabled={!identityCapabilities.bio} onChange={event => setIdentityConfig(current => ({ ...current, bio: event.target.value }))} placeholder="Descrição personalizada" /></label>{!identityCapabilities.bio && <small>Disponível com VIP ativo.</small>}</div>
-                <div className="security-savebar"><span>Salvo separadamente por servidor.</span><button className="primary-btn" onClick={() => void saveIdentity()} disabled={busy}><Check size={16} /> {busy ? "Salvando..." : "Salvar personalização"}</button></div>
+                {JSON.stringify(identityConfig) !== savedIdentitySnapshot && <div className="security-savebar"><span>Salvo separadamente por servidor.</span><button className="primary-btn" onClick={() => void saveIdentity()} disabled={busy}><Check size={16} /> {busy ? "Salvando..." : "Salvar personalização"}</button></div>}
               </>}
             </>
           )}
@@ -1468,13 +1485,14 @@ function App() {
                         </div>
                         <p className="card-help">{item.description}</p>
                       </div>
-                      <Toggle checked={section.enabled} onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
+                      <Toggle checked={section.enabled} disabled={!securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
                     </div>
 
                     <div className="security-fields">
                       <label className="field-label">
                         Ação automática
                         <select
+                          disabled={!securityConfig.enabled || !section.enabled}
                           value={section.action}
                           onChange={event => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], action: event.target.value } }))}
                         >
@@ -1489,6 +1507,7 @@ function App() {
                       <label className="security-check security-wide">
                         <input
                           type="checkbox"
+                          disabled={!securityConfig.enabled || !section.enabled}
                           checked={section.deleteMessages}
                           onChange={event => setSecurityConfig(current => ({
                             ...current,
@@ -1503,6 +1522,7 @@ function App() {
                           {item.key === "antiSpam" ? "Máximo de mensagens" : item.key === "antiFlood" ? "Repetições máximas" : "Menções máximas"}
                           <input
                             type="number"
+                            disabled={!securityConfig.enabled || !section.enabled}
                             min={2}
                             max={100}
                             value={item.key === "antiSpam" ? securityConfig.antiSpam.maxMessages : item.key === "antiFlood" ? securityConfig.antiFlood.maxDuplicates : securityConfig.antiMentions.maxMentions}
@@ -1522,6 +1542,7 @@ function App() {
                         <label className="field-label">
                           Intervalo de análise
                           <select
+                            disabled={!securityConfig.enabled || !section.enabled}
                             value={item.key === "antiSpam" ? securityConfig.antiSpam.intervalMs : securityConfig.antiFlood.intervalMs}
                             onChange={event => {
                               const value = Number(event.target.value);
@@ -1543,16 +1564,17 @@ function App() {
                       {item.key === "antiLinks" && (
                         <>
                           <label className="security-check">
-                            <input type="checkbox" checked={securityConfig.antiLinks.blockInvites} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockInvites: event.target.checked } }))} />
+                            <input type="checkbox" disabled={!securityConfig.enabled || !section.enabled} checked={securityConfig.antiLinks.blockInvites} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockInvites: event.target.checked } }))} />
                             Bloquear convites do Discord
                           </label>
                           <label className="security-check">
-                            <input type="checkbox" checked={securityConfig.antiLinks.blockExternalLinks} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockExternalLinks: event.target.checked } }))} />
+                            <input type="checkbox" disabled={!securityConfig.enabled || !section.enabled} checked={securityConfig.antiLinks.blockExternalLinks} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockExternalLinks: event.target.checked } }))} />
                             Bloquear links fora da lista permitida
                           </label>
                           <label className="field-label security-wide">
                             Domínios permitidos (separados por vírgula)
                             <input
+                              disabled={!securityConfig.enabled || !section.enabled}
                               value={securityConfig.antiLinks.allowedDomains.join(", ")}
                               onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, allowedDomains: event.target.value.split(",").map(value => value.trim()).filter(Boolean) } }))}
                               placeholder="youtube.com, discord.com"
@@ -1598,12 +1620,12 @@ function App() {
                 </div>
               </div>
 
-              <div className="security-savebar">
+              {JSON.stringify(securityConfig) !== savedSecuritySnapshot && <div className="security-savebar">
                 <span>As alterações só entram em vigor depois de salvar.</span>
                 <button className="primary-btn" onClick={() => void saveSecurity()} disabled={busy || !selected}>
                   <Check size={16} /> {busy ? "Salvando..." : "Salvar segurança"}
                 </button>
-              </div>
+              </div>}
             </>
           )}
 
