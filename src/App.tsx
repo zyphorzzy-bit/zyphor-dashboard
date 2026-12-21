@@ -35,6 +35,7 @@ type Page =
   | "servers"
   | "settings"
   | "security"
+  | "automation"
   | "identity"
   | "plans"
   | "store"
@@ -68,6 +69,22 @@ const DEFAULT_SECURITY: SecurityConfig = {
   whitelist: [],
   logChannelId: null
 };
+
+type LogsDashboard = {
+  enabled: boolean;
+  categoryId: string | null;
+  channels: Record<string, string>;
+  enabledTypes: Record<string, boolean>;
+  accessRoleIds: string[];
+  ignoredChannels: string[];
+  retentionDays: number;
+};
+type AutomationPayload = {
+  logs?: LogsDashboard;
+  roles?: Array<{ id: string; name: string }>;
+  channels?: Array<{ id: string; name: string }>;
+};
+type SniperDashboard = { enabled: boolean; forumId: string | null };
 
 type Notice = {
   message: string;
@@ -256,6 +273,10 @@ function App() {
     useState<SecurityConfig>(DEFAULT_SECURITY);
   const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
   const [identityCapabilities, setIdentityCapabilities] = useState<IdentityCapabilities>({ avatar: false, banner: false, name: false, bio: false });
+  const [logsConfig, setLogsConfig] = useState<LogsDashboard | null>(null);
+  const [automationRoles, setAutomationRoles] = useState<Array<{ id: string; name: string }>>([]);
+  const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
+  const [sniperAvailable, setSniperAvailable] = useState(false);
 
   const [managerUserId, setManagerUserId] = useState("");
   const [managerRoleId, setManagerRoleId] = useState("");
@@ -595,6 +616,25 @@ function App() {
     };
   }, [pix?.orderId, pix?.paymentStatus, token, selected?.id, notify]);
 
+
+  useEffect(() => {
+    if (page !== "automation" || !selected || !token) return;
+    let active = true;
+    Promise.all([
+      api<AutomationPayload>(`/servers/${encodeURIComponent(selected.id)}/logs`, token),
+      api<{ available?: boolean; sniper?: SniperDashboard }>(`/servers/${encodeURIComponent(selected.id)}/username-sniper`, token)
+    ]).then(([logsResult, sniperResult]) => {
+      if (!active) return;
+      if (logsResult.logs) setLogsConfig(logsResult.logs);
+      setAutomationRoles(logsResult.roles || []);
+      setSniperConfig(sniperResult.sniper || { enabled: false, forumId: null });
+      setSniperAvailable(sniperResult.available === true);
+    }).catch(error => {
+      if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar os módulos automáticos.", "error");
+    });
+    return () => { active = false; };
+  }, [page, selected?.id, token, notify]);
+
   const pageTitle = useMemo(
     () =>
       ({
@@ -602,6 +642,7 @@ function App() {
         servers: "Meus servidores",
         settings: "Configurações do servidor",
         security: "Segurança e Anti",
+        automation: "Logs e Username Sniper",
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
         store: "Loja ZYPhor",
@@ -748,6 +789,62 @@ function App() {
       notify("Personalização deste servidor salva.", "success");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível salvar a personalização.", "error");
+    } finally { setBusy(false); }
+  }
+
+
+  async function setupLogs() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ logs: LogsDashboard }>(`/servers/${encodeURIComponent(selected.id)}/logs`, token, {
+        method: "PUT",
+        body: JSON.stringify({ setup: true, enabled: true })
+      });
+      setLogsConfig(result.logs);
+      notify("Categoria e canais de logs criados automaticamente.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível criar os logs.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function saveLogs(next: LogsDashboard) {
+    if (!selected) return;
+    setLogsConfig(next);
+    try {
+      const result = await api<{ logs: LogsDashboard }>(`/servers/${encodeURIComponent(selected.id)}/logs`, token, {
+        method: "PUT",
+        body: JSON.stringify({
+          enabled: next.enabled,
+          enabledTypes: next.enabledTypes,
+          accessRoleIds: next.accessRoleIds,
+          ignoredChannels: next.ignoredChannels,
+          retentionDays: next.retentionDays
+        })
+      });
+      setLogsConfig(result.logs);
+      notify("Configurações de logs salvas.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar os logs.", "error");
+    }
+  }
+
+  async function toggleSniper(enabled: boolean) {
+    if (!selected) return;
+    if (!sniperAvailable) {
+      notify("Username Sniper exige VIP ativo.", "error");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await api<{ sniper: SniperDashboard }>(`/servers/${encodeURIComponent(selected.id)}/username-sniper`, token, {
+        method: "PUT",
+        body: JSON.stringify({ enabled })
+      });
+      setSniperConfig(result.sniper);
+      notify(enabled ? "Username Sniper ativado e fórum criado." : "Username Sniper desativado.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível atualizar o Username Sniper.", "error");
     } finally { setBusy(false); }
   }
 
@@ -1021,6 +1118,9 @@ function App() {
             onClick={() => go("plans")}
           >
             Planos e recursos
+          </NavButton>
+          <NavButton active={page === "automation"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("automation"); else go("servers"); }}>
+            Logs e Username Sniper
           </NavButton>
           <NavButton active={page === "identity"} icon={<Settings size={18} />} onClick={() => { if (selected) void loadServer(selected).then(() => setPage("identity")); else go("servers"); }}>
             Personalização do Gojo
@@ -1427,6 +1527,50 @@ function App() {
                       : "Salvar configurações"}
                   </button>}
                 </div>
+              )}
+            </>
+          )}
+
+          {page === "automation" && (
+            <>
+              <div className="section-heading">
+                <div><h2>Logs automáticos</h2><p>Crie a estrutura uma vez e controle cada tipo de registro.</p></div>
+                <span className={logsConfig?.enabled ? "status-pill is-on" : "status-pill is-off"}>{logsConfig?.enabled ? "ATIVO" : "DESATIVADO"}</span>
+              </div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar os módulos automáticos." /> : (
+                <>
+                  <div className="content-card">
+                    <h3>Configuração automática</h3>
+                    <p className="card-help">Um clique cria a categoria logs・ZYPhor e os seis canais privados. Administradores do servidor continuam tendo acesso; os cargos selecionados também poderão visualizar.</p>
+                    <button className="primary-btn" disabled={busy} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar todos os logs automaticamente"}</button>
+                    {logsConfig?.categoryId && <small>Estrutura criada. Você pode desligar registros individuais sem apagar os canais.</small>}
+                  </div>
+                  {logsConfig?.categoryId && (
+                    <div className="content-card">
+                      <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desligado significa que nenhum evento novo será registrado.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
+                      <div className="security-fields">
+                        {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"]] as const).map(([key,label]) => (
+                          <div className="security-master" key={key}><span>{label}</span><Toggle checked={logsConfig.enabledTypes?.[key] !== false} disabled={!logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
+                        ))}
+                        <label className="field-label">Cargos que podem visualizar os logs
+                          <select multiple disabled={!logsConfig.enabled} value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
+                            {automationRoles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                          </select>
+                        </label>
+                        <label className="field-label">Retenção do histórico
+                          <select disabled={!logsConfig.enabled} value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
+                            <option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option><option value={365}>365 dias</option>
+                          </select>
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                  <div className="section-heading"><div><h2>Username Sniper</h2><p>Registra alterações de usernames observadas dos membros no fórum do servidor.</p></div><span className="plan-pill">{sniperAvailable ? "VIP" : "BLOQUEADO"}</span></div>
+                  <div className="content-card">
+                    <div className="security-master"><div><h3>Monitoramento de usernames</h3><p className="card-help">{sniperAvailable ? "Ao ativar, o Gojo cria o fórum automaticamente. Você pode desligar sem apagar o histórico." : "Este recurso exige VIP ativo neste servidor."}</p></div><Toggle checked={sniperConfig.enabled} disabled={!sniperAvailable || busy} onChange={value => void toggleSniper(value)} /></div>
+                    {sniperConfig.forumId && <small>Fórum criado: <code>{sniperConfig.forumId}</code></small>}
+                  </div>
+                </>
               )}
             </>
           )}
