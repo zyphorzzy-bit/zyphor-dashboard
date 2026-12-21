@@ -767,7 +767,7 @@ function App() {
 
         <section className="login-card">
           <div className="brand-mark">
-            <Bot size={30} />
+            <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp`} alt="Mascote Gojo" />
           </div>
 
           <div className="eyebrow">ZYPhor</div>
@@ -825,7 +825,7 @@ function App() {
       <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
         <div className="brand">
           <div className="brand-mark small">
-            <Bot size={22} />
+            <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp`} alt="Gojo" />
           </div>
 
           <div>
@@ -1040,7 +1040,7 @@ function App() {
                 </div>
 
                 <div className="hero-symbol">
-                  <Bot size={104} />
+                  <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp`} alt="Gojo" />
                 </div>
               </section>
 
