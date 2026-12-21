@@ -47,7 +47,7 @@ async function api<T>(path: string, token: string, init: RequestInit = {}): Prom
 }
 
 const money = (value: unknown) => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const avatarUrl = (id: string, hash?: string | null) => hash ? `https://cdn.discordapp.com/icons/${id}/${hash}.png?size=128` : "";
+const avatarUrl = (server: ServerInfo) => server.icon || "";
 const moduleGroups = [
   { title: "Servidor", items: [
     ["settings", "Configurações", Settings], ["moderation", "Moderação", Shield],
@@ -108,7 +108,7 @@ function App() {
         setServers([]);
         notify(serverResponse.reason instanceof Error ? serverResponse.reason.message : "Não foi possível carregar os servidores.", "error");
       }
-      setIsOwner(ownerResponse.status === "fulfilled" && ownerResponse.value.owner === true && user?.id === CONFIG.ownerId);
+      setIsOwner(ownerResponse.status === "fulfilled" && ownerResponse.value.owner === true);
     } finally {
       setBusy(false);
     }
@@ -262,7 +262,7 @@ function App() {
       <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
         <div className="brand"><div className="brand-mark small"><Bot size={22} /></div><div><b>ZYPhor</b><small>DASHBOARD</small></div><button className="close-menu" onClick={() => setMobileOpen(false)}><X size={18} /></button></div>
         <button className="server-switch" onClick={() => go("servers")}>
-          <div className="server-switch-icon">{selected?.icon ? <img src={avatarUrl(selected.id, selected.icon)} alt="" /> : <Server size={18} />}</div>
+          <div className="server-switch-icon">{selected?.icon ? <img src={avatarUrl(selected)} alt="" /> : <Server size={18} />}</div>
           <span><b>{selected?.name || "Selecionar servidor"}</b><small>{servers.length} servidores disponíveis</small></span><ChevronDown size={16} />
         </button>
         <nav className="side-nav">
@@ -316,7 +316,7 @@ function Stat({icon,label,value}: {icon:ReactNode;label:string;value:string}) {
 }
 function ServerGrid({servers,onSelect,empty}: {servers:ServerInfo[];onSelect:(server:ServerInfo)=>void;empty:string}) {
   if (!servers.length) return <Empty title="Nenhum servidor encontrado" detail={empty}/>;
-  return <div className="server-grid">{servers.map(server=><button className="server-card" key={server.id} onClick={()=>onSelect(server)}><div className="server-icon">{server.icon ? <img src={avatarUrl(server.id,server.icon)} alt=""/> : <Server size={23}/>}</div><span><b>{server.name}</b><small>{server.memberCount ? `${server.memberCount.toLocaleString("pt-BR")} membros` : "Servidor Discord"}</small></span><ArrowUpRight size={17}/></button>)}</div>;
+  return <div className="server-grid">{servers.map(server=><button className="server-card" key={server.id} onClick={()=>onSelect(server)}><div className="server-icon">{server.icon ? <img src={avatarUrl(server)} alt=""/> : <Server size={23}/>}</div><span><b>{server.name}</b><small>{server.memberCount ? `${server.memberCount.toLocaleString("pt-BR")} membros` : "Servidor Discord"}</small></span><ArrowUpRight size={17}/></button>)}</div>;
 }
 function Empty({title,detail}: {title:string;detail:string}) {
   return <div className="empty-state"><div className="empty-icon"><Server size={24}/></div><b>{title}</b><p>{detail}</p></div>;
