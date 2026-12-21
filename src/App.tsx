@@ -32,6 +32,13 @@ type ServerPayload = {
     [key: string]: unknown;
   };
 };
+type ServerOptions = {
+  channels: Array<{ id: string; name: string; type: number; parentId: string | null }>;
+  roles: Array<{ id: string; name: string; position: number }>;
+  members: Array<{ id: string; username: string; displayName: string }>;
+  permissions?: { managerUserId?: string | null; managerRoleId?: string | null };
+  canSetManager?: boolean;
+};
 type OwnerPlans = { servers?: Array<{ guildId: string; serverName?: string; plan?: string; expiresAt?: string }> };
 type OwnerSales = { revenue?: number; sales?: Array<{ customerName?: string; userId?: string; amount?: number; status?: string }> };
 
@@ -70,7 +77,7 @@ function App() {
   const [isOwner, setIsOwner] = useState(false);
   const [page, setPage] = useState<Page>("overview");
   const [selected, setSelected] = useState<ServerInfo | null>(null);
-  const [serverData, setServerData] = useState<ServerPayload["server"] | null>(null);
+  const [serverData, setServerData] = useState<ServerPayload["server"] | null>(null);\n  const [serverOptions, setServerOptions] = useState<ServerOptions | null>(null);\n  const [managerUserId, setManagerUserId] = useState("");\n  const [managerRoleId, setManagerRoleId] = useState("");
   const [busy, setBusy] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -119,9 +126,15 @@ function App() {
     setPage("settings");
     setBusy(true);
     try {
-      const result = await api<ServerPayload>(`/servers/${encodeURIComponent(server.id)}`, token);
+      const [result, options] = await Promise.all([
+        api<ServerPayload>(`/servers/${encodeURIComponent(server.id)}`, token),
+        api<ServerOptions>(`/servers/${encodeURIComponent(server.id)}/options`, token)
+      ]);
       const data = result.server || null;
       setServerData(data);
+      setServerOptions(options);
+      setManagerUserId(options.permissions?.managerUserId || "");
+      setManagerRoleId(options.permissions?.managerRoleId || "");
       const settings = data?.settings?.settings || {};
       setPrefix(typeof settings.prefix === "string" ? settings.prefix : "z.");
       setLanguage(typeof settings.language === "string" ? settings.language : "pt-BR");
@@ -186,7 +199,7 @@ function App() {
     if (!selected) return;
     setBusy(true);
     try {
-      const settings: Record<string, string> = { language };
+      const settings: Record<string, string | null> = { language };\n      if (serverOptions?.canSetManager) {\n        settings.managerUserId = managerUserId || null;\n        settings.managerRoleId = managerRoleId || null;\n      }
       if ((serverData?.plan?.id || "free") === "vip") settings.prefix = prefix.trim();
       if (settings.prefix && !/^[^\s]{1,5}$/.test(settings.prefix)) throw new Error("O prefixo deve ter de 1 a 5 caracteres, sem espaços.");
       await api(`/servers/${encodeURIComponent(selected.id)}/settings`, token, { method: "PUT", body: JSON.stringify(settings) });
@@ -291,7 +304,7 @@ function App() {
 
           {page === "servers" && <><div className="section-heading"><div><h2>Seus servidores Discord</h2><p>Escolha um servidor para abrir o painel de gerenciamento.</p></div><button className="ghost-btn" onClick={() => void loadDashboard(token)} disabled={busy}><RefreshCw size={15} className={busy ? "spin" : ""}/> Atualizar</button></div><ServerGrid servers={servers} onSelect={loadServer} empty={busy ? "Carregando servidores..." : "Nenhum servidor disponível."}/></>}
 
-          {page === "settings" && <><div className="section-heading"><div><h2>{selected?.name || "Configurações"}</h2><p>Preferências gerais do Gojo neste servidor.</p></div><span className="plan-pill">{(serverData?.plan?.id || "free").toUpperCase()}</span></div>{!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor antes de configurar o Gojo."/> : busy && !serverData ? <Empty title="Carregando configurações" detail="Buscando dados do servidor na API do Gojo..."/> : <div className="content-card"><h3>Preferências do servidor</h3><p className="card-help">As alterações são salvas diretamente na API do Gojo.</p><label className="field-label">Prefixo do Gojo <input value={prefix} maxLength={5} disabled={(serverData?.plan?.id || "free") !== "vip"} onChange={e => setPrefix(e.target.value)}/><small>Prefixo personalizado disponível no plano VIP.</small></label><label className="field-label">Idioma <select value={language} onChange={e => setLanguage(e.target.value)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English</option></select></label><button className="primary-btn" onClick={() => void saveSettings()} disabled={busy}> <Check size={16}/> {busy ? "Salvando..." : "Salvar configurações"}</button></div>}</>}
+          {page === "settings" && <><div className="section-heading"><div><h2>{selected?.name || "Configurações"}</h2><p>Preferências gerais do Gojo neste servidor.</p></div><span className="plan-pill">{(serverData?.plan?.id || "free").toUpperCase()}</span></div>{!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor antes de configurar o Gojo."/> : busy && !serverData ? <Empty title="Carregando configurações" detail="Buscando dados do servidor na API do Gojo..."/> : <div className="content-card"><h3>Preferências do servidor</h3><p className="card-help">As alterações são salvas diretamente na API do Gojo.</p><label className="field-label">Prefixo do Gojo <input value={prefix} maxLength={5} disabled={(serverData?.plan?.id || "free") !== "vip"} onChange={e => setPrefix(e.target.value)}/><small>Prefixo personalizado disponível no plano VIP.</small></label><label className="field-label">Idioma <select value={language} onChange={e => setLanguage(e.target.value)}><option value="pt-BR">Português (Brasil)</option><option value="en-US">English</option></select></label>{serverOptions?.canSetManager && <><div className="section-heading"><div><h3>Posse do servidor</h3><p>Escolha uma pessoa ou um cargo para administrar o Gojo.</p></div></div><label className="field-label">Usuário responsável<select value={managerUserId} onChange={e=>{setManagerUserId(e.target.value);if(e.target.value)setManagerRoleId("");}}><option value="">Nenhum usuário específico</option>{serverOptions.members.map(member=><option key={member.id} value={member.id}>{member.displayName} (@{member.username})</option>)}</select></label><label className="field-label">Ou cargo responsável<select value={managerRoleId} onChange={e=>{setManagerRoleId(e.target.value);if(e.target.value)setManagerUserId("");}}><option value="">Nenhum cargo específico</option>{serverOptions.roles.map(role=><option key={role.id} value={role.id}>{role.name}</option>)}</select><small>Somente o dono do servidor pode alterar a posse.</small></label></>}<button className="primary-btn" onClick={() => void saveSettings()} disabled={busy}> <Check size={16}/> {busy ? "Salvando..." : "Salvar configurações"}</button></div>}</>}
 
           {page === "plans" && <><div className="section-heading"><div><h2>Planos do Gojo</h2><p>Selecione o servidor que receberá o plano VIP.</p></div></div><div className="plan-grid"><PlanCard title="Free" price="R$ 0" detail="Recursos essenciais para começar." features={["Acesso aos recursos gratuitos","Configurações básicas"]}/><PlanCard title="VIP Mensal" price="R$ 7,90" detail="Mais personalização para seu servidor." features={["Personalização do Gojo","Recursos VIP habilitados"]} featured onBuy={() => void checkout(30)} disabled={busy}/><PlanCard title="VIP Anual" price="R$ 90,70" detail="VIP por 365 dias." features={["Todos os recursos VIP","Pagamento anual"]} onBuy={() => void checkout(365)} disabled={busy}/></div><div className="content-card compact-card"><label className="field-label">Servidor para ativar VIP<select value={selected?.id || ""} onChange={e => { const s=servers.find(x=>x.id===e.target.value); if(s) setSelected(s); }}><option value="">Selecione um servidor</option>{servers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>{pix && <div className="pix-box"><b>Pagamento Pix</b><p>Use o código Pix abaixo no aplicativo do seu banco.</p><textarea readOnly value={pix.pixCode}/><button className="ghost-btn" onClick={() => { void navigator.clipboard.writeText(pix.pixCode); notify("Código Pix copiado.", "success"); }}>Copiar código Pix</button>{pix.qrCode && <img className="pix-qr" src={String(pix.qrCode).startsWith("data:") ? String(pix.qrCode) : `data:image/png;base64,${pix.qrCode}`} alt="QR Code Pix"/>}</div>}</div></>}
 
