@@ -1511,3 +1511,48 @@ select[multiple] option {
     border-radius: 20px;
   }
 }
+
+
+/* ZYPHOR 2026 — acabamento visual unificado */
+:root{--cyan:#67e8f9;--cyan-dark:#22c6df;--line:#293b45;--panel:#111a21}
+body{background:radial-gradient(ellipse at 76% -10%,#12404b55,transparent 38%),radial-gradient(ellipse at 0 55%,#0b273022,transparent 34%),#080d12}
+.sidebar{background:linear-gradient(180deg,#101a21 0%,#0b1117 100%);border-right:1px solid #263943;box-shadow:12px 0 45px #0002}
+.brand{padding:4px 5px 18px;border-bottom:1px solid #26343d}
+.brand b{letter-spacing:.04em}
+.brand small{color:#67e8f9;letter-spacing:.2em}
+.brand-mark.small{width:45px;height:45px;border-radius:14px}
+.server-switch{border:1px solid #2b424d!important;background:linear-gradient(135deg,#14242c,#10171d)!important;border-radius:13px!important}
+.side-nav{scrollbar-width:thin;scrollbar-color:#314750 transparent}
+.nav-caption{color:#66808b!important;letter-spacing:.16em!important}
+.nav-button,.side-nav button{transition:background .18s,border-color .18s,color .18s}
+.nav-button:hover,.side-nav button:hover{background:#14262e!important;color:#bff7ff!important}
+.nav-button.active,.side-nav button.active{background:linear-gradient(90deg,#12313a,#14242b)!important;border-color:#285d69!important;color:#8ff0ff!important}
+.main-area{background:transparent}
+.topbar{background:#0b1218d9!important;border-bottom:1px solid #263740!important;backdrop-filter:blur(18px)}
+.topbar h1{letter-spacing:-.035em}
+.connection i{box-shadow:0 0 12px #55d6a0}
+.page-content{max-width:1500px;margin:0 auto}
+.hero{border:1px solid #2c5661!important;border-radius:22px!important;background:radial-gradient(circle at 82% 40%,#15536355,transparent 34%),linear-gradient(120deg,#142831,#10171d 68%)!important;box-shadow:0 22px 65px #0003;overflow:hidden}
+.hero h2{font-size:clamp(27px,4vw,38px);letter-spacing:-.055em}
+.hero p{max-width:470px;line-height:1.85}
+.hero-symbol{border-color:#67e8f955!important;box-shadow:0 18px 55px #0006,0 0 45px #22d3ee20!important}
+.stat-card,.server-card,.content-card,.plan-card,.empty-state{border-color:#293b45!important;box-shadow:0 12px 34px #0002}
+.stat-card{background:linear-gradient(145deg,#15212a,#10171d)!important}
+.stat-card:hover,.server-card:hover,.plan-card:hover{border-color:#3a7b88!important}
+.content-card{background:linear-gradient(145deg,#141f27,#10171d)!important}
+.section-heading h2,.content-card h3{letter-spacing:-.025em}
+.primary-btn{box-shadow:0 8px 24px #22d3ee20}
+.primary-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.ghost-btn:hover{background:#172a32}
+.plan-card.featured{background:linear-gradient(145deg,#17313a,#11191f)!important}
+.owner-pill{border-color:#75602c!important;background:#302714!important;color:#ffe08a!important}
+.sidebar-bottom{border-top:1px solid #263740}
+.support-link{border:1px solid transparent;border-radius:10px}
+.support-link:hover{border-color:#2b5661;background:#12252d;color:#9af2ff}
+.account-row{border:1px solid #293b45;border-radius:13px;background:#111a21;padding:10px}
+.login-card{border-color:#2e4b56;background:linear-gradient(145deg,#14212a,#0d141a)!important;box-shadow:0 30px 100px #0009}
+.login-card h1{letter-spacing:-.06em}
+.login-glow{background:#22d3ee1a}
+.toast{backdrop-filter:blur(18px);border-color:#35505b}
+@media(max-width:850px){.sidebar{border-right:1px solid #2b424d}.topbar{box-shadow:0 8px 25px #0002}}
+@media(max-width:600px){.hero{border-radius:17px!important}.hero-symbol{opacity:.92!important}.stat-card{background:linear-gradient(145deg,#15212a,#10171d)!important}}
