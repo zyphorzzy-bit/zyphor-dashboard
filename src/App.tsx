@@ -508,7 +508,7 @@ function App() {
   }, [page, isOwner, token, notify]);
 
   useEffect(() => {
-    if (!pix?.orderId || !token || pix.paymentStatus === "paid") return;
+    if (!pix?.orderId || !token || ["paid", "expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus)) return;
 
     let active = true;
     const checkPayment = async () => {
