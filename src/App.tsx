@@ -222,6 +222,9 @@ function App() {
   const [serverOptions, setServerOptions] =
     useState<ServerOptions | null>(null);
 
+  const [securityConfig, setSecurityConfig] =
+    useState<SecurityConfig>(DEFAULT_SECURITY);
+
   const [managerUserId, setManagerUserId] = useState("");
   const [managerRoleId, setManagerRoleId] = useState("");
 
