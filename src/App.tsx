@@ -1894,9 +1894,9 @@ function App() {
   );
 }
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
+function Toggle({ checked, onChange, disabled = false }: { checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} className={`toggle-switch ${checked ? "on" : "off"}`} onClick={() => onChange(!checked)}>
+    <button type="button" role="switch" aria-checked={checked} className={`toggle-switch ${checked ? "on" : "off"}`} disabled={disabled} onClick={() => onChange(!checked)}>
       <span />
       <b>{checked ? "ATIVO" : "OFF"}</b>
     </button>
