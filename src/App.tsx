@@ -1737,27 +1737,27 @@ function App() {
                 <div className="security-fields">
                   <label className="field-label">
                     Canal de logs
-                    <select value={securityConfig.logChannelId || ""} onChange={event => setSecurityConfig(current => ({ ...current, logChannelId: event.target.value || null }))}>
+                    <select disabled={!securityConfig.enabled} value={securityConfig.logChannelId || ""} onChange={event => setSecurityConfig(current => ({ ...current, logChannelId: event.target.value || null }))}>
                       <option value="">Não definido</option>
                       {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                     </select>
                   </label>
                   <label className="field-label">
                     Canais ignorados
-                    <select multiple value={securityConfig.ignoredChannels} onChange={event => setSecurityConfig(current => ({ ...current, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.ignoredChannels} onChange={event => setSecurityConfig(current => ({ ...current, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                     </select>
                     <small>Use Ctrl ou seleção múltipla no dispositivo para marcar vários canais.</small>
                   </label>
                   <label className="field-label">
                     Cargos ignorados
-                    <select multiple value={securityConfig.ignoredRoles} onChange={event => setSecurityConfig(current => ({ ...current, ignoredRoles: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.ignoredRoles} onChange={event => setSecurityConfig(current => ({ ...current, ignoredRoles: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.roles || []).map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
                     </select>
                   </label>
                   <label className="field-label">
                     Usuários na lista de permissões
-                    <select multiple value={securityConfig.whitelist} onChange={event => setSecurityConfig(current => ({ ...current, whitelist: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.whitelist} onChange={event => setSecurityConfig(current => ({ ...current, whitelist: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.members || []).map(member => <option key={member.id} value={member.id}>{member.displayName} (@{member.username})</option>)}
                     </select>
                   </label>
