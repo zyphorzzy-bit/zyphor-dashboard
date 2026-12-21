@@ -90,6 +90,7 @@ type AutomationPayload = {
 type SniperDashboard = { enabled: boolean; forumId: string | null };
 type AISettings = { enabled: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean };
 type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null };
+type InstagramPost = { id: string; authorId: string; caption: string; mediaUrl: string | null; status: string; createdAt: number };
 type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
 type EmojiSettings = { like: string; trash: string; instagram: string; heart: string; link: string };
 
@@ -290,6 +291,7 @@ function App() {
   const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: true, approvalRequired: false, feedChannelId: null });
   const [emojiSettings, setEmojiSettings] = useState<EmojiSettings>({ like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
+  const [instagramPosts, setInstagramPosts] = useState<InstagramPost[]>([]);
   const [antiBanSettings, setAntiBanSettings] = useState<AntiBanSettings>({ enabled: false, protectedRoleId: null, authorizedRoleId: null });
   const [antiBanSetupMode, setAntiBanSetupMode] = useState(false);
   const [antiBanRoles, setAntiBanRoles] = useState<Array<{ id: string; name: string; position: number }>>([]);
@@ -692,6 +694,7 @@ function App() {
       setEmojiSettings(result.emojiSettings || { like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
       setAIChannels(result.channels || []);
     }));
+    if (page === "instagram") requests.push(api<{ posts?: InstagramPost[] }>(`/servers/${guild}/instagram/posts`, token).then(result => { if (active) setInstagramPosts(result.posts || []); }));
     if (page === "antiBan") requests.push(api<{ antiBan?: AntiBanSettings; roles?: Array<{ id: string; name: string; position: number }> }>(`/servers/${guild}/anti-ban`, token).then(result => {
       if (!active) return;
       setAntiBanSettings(result.antiBan || { enabled: false, protectedRoleId: null, authorizedRoleId: null });
@@ -876,6 +879,17 @@ function App() {
       notify("Configuração da IA salva.", "success");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível salvar a IA.", "error");
+    }
+  }
+
+  async function approveInstagramPost(postId: string) {
+    if (!selected) return;
+    try {
+      await api(`/servers/${encodeURIComponent(selected.id)}/instagram/posts/${encodeURIComponent(postId)}/approve`, token, { method: "POST" });
+      setInstagramPosts(current => current.filter(post => post.id !== postId));
+      notify("Publicação aprovada e enviada ao feed.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível aprovar a publicação.", "error");
     }
   }
 
@@ -1704,7 +1718,17 @@ function App() {
                   </label>
                 ))}
                 <button className="primary-btn" disabled={!instagramSettings.enabled} onClick={() => void saveInstagramSettings(instagramSettings, emojiSettings)}>Salvar Instagram e emojis</button>
-              </div>}
+              </div>
+                <div className="content-card">
+                  <h3>Publicações aguardando aprovação</h3>
+                  {instagramPosts.filter(post => post.status === "pending").length ? instagramPosts.filter(post => post.status === "pending").map(post => (
+                    <div className="data-row" key={post.id}>
+                      <span><b>{post.caption || "Publicação sem legenda"}</b><small>Autor: {post.authorId} · {new Date(post.createdAt).toLocaleString("pt-BR")}</small>{post.mediaUrl && <a href={post.mediaUrl} target="_blank" rel="noreferrer">Abrir mídia</a>}</span>
+                      <button className="primary-btn" onClick={() => void approveInstagramPost(post.id)}>Aprovar</button>
+                    </div>
+                  )) : <p className="muted">Nenhuma publicação pendente.</p>}
+                </div>
+              }
             </>
           )}
 
