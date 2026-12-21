@@ -733,19 +733,36 @@ function App() {
     setLoggingIn(true);
     setNotice(null);
 
+    let timeoutId: number | undefined;
+
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const authRequest = supabase.auth.signInWithOAuth({
         provider: "discord",
         options: {
           redirectTo: CONFIG.redirectUrl,
+          skipBrowserRedirect: true,
           scopes:
             "identify gdm.join guilds.join connections email guilds guilds.members.read"
         }
       });
 
-      if (error) {
-        throw error;
+      const timeoutRequest = new Promise<never>((_, reject) => {
+        timeoutId = window.setTimeout(() => {
+          reject(new Error("O login do Discord demorou para responder. Verifique a conexão e tente novamente."));
+        }, 15000);
+      });
+
+      const { data, error } = await Promise.race([
+        authRequest,
+        timeoutRequest
+      ]);
+
+      if (error) throw error;
+      if (!data?.url) {
+        throw new Error("O provedor não retornou o endereço de login do Discord. Confira a configuração OAuth.");
       }
+
+      window.location.assign(data.url);
     } catch (error) {
       notify(
         error instanceof Error
@@ -753,8 +770,9 @@ function App() {
           : "Não foi possível iniciar o login com Discord.",
         "error"
       );
-
       setLoggingIn(false);
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     }
   }
 
