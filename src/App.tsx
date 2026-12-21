@@ -47,10 +47,10 @@ type IdentityCapabilities = { avatar: boolean; banner: boolean; name: boolean; b
 
 type SecurityConfig = {
   enabled: boolean;
-  antiSpam: { enabled: boolean; maxMessages: number; intervalMs: number; action: string };
-  antiFlood: { enabled: boolean; maxDuplicates: number; intervalMs: number; action: string };
-  antiLinks: { enabled: boolean; blockInvites: boolean; blockExternalLinks: boolean; allowedDomains: string[]; action: string };
-  antiMentions: { enabled: boolean; maxMentions: number; action: string };
+  antiSpam: { enabled: boolean; maxMessages: number; intervalMs: number; deleteMessages: boolean; action: string };
+  antiFlood: { enabled: boolean; maxDuplicates: number; intervalMs: number; deleteMessages: boolean; action: string };
+  antiLinks: { enabled: boolean; blockInvites: boolean; blockExternalLinks: boolean; allowedDomains: string[]; deleteMessages: boolean; action: string };
+  antiMentions: { enabled: boolean; maxMentions: number; deleteMessages: boolean; action: string };
   ignoredChannels: string[];
   ignoredRoles: string[];
   whitelist: string[];
@@ -59,10 +59,10 @@ type SecurityConfig = {
 
 const DEFAULT_SECURITY: SecurityConfig = {
   enabled: true,
-  antiSpam: { enabled: true, maxMessages: 6, intervalMs: 5000, action: "delete" },
-  antiFlood: { enabled: true, maxDuplicates: 4, intervalMs: 10000, action: "timeout" },
-  antiLinks: { enabled: false, blockInvites: true, blockExternalLinks: false, allowedDomains: [], action: "delete" },
-  antiMentions: { enabled: true, maxMentions: 5, action: "delete" },
+  antiSpam: { enabled: true, maxMessages: 6, intervalMs: 5000, deleteMessages: true, action: "timeout" },
+  antiFlood: { enabled: true, maxDuplicates: 4, intervalMs: 10000, deleteMessages: true, action: "timeout" },
+  antiLinks: { enabled: false, blockInvites: true, blockExternalLinks: false, allowedDomains: [], deleteMessages: true, action: "warn" },
+  antiMentions: { enabled: true, maxMentions: 5, deleteMessages: true, action: "timeout" },
   ignoredChannels: [],
   ignoredRoles: [],
   whitelist: [],
@@ -1479,12 +1479,23 @@ function App() {
                           onChange={event => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], action: event.target.value } }))}
                         >
                           <option value="log">Apenas registrar</option>
-                          <option value="delete">Apagar mensagem</option>
                           <option value="warn">Aplicar aviso</option>
                           <option value="timeout">Silenciar por 5 minutos</option>
                           <option value="kick">Expulsar do servidor</option>
                           <option value="ban">Banir do servidor</option>
                         </select>
+                      </label>
+
+                      <label className="security-check security-wide">
+                        <input
+                          type="checkbox"
+                          checked={section.deleteMessages}
+                          onChange={event => setSecurityConfig(current => ({
+                            ...current,
+                            [item.key]: { ...current[item.key], deleteMessages: event.target.checked }
+                          }))}
+                        />
+                        Apagar automaticamente as mensagens que causarem esta infração
                       </label>
 
                       {(item.key === "antiSpam" || item.key === "antiFlood" || item.key === "antiMentions") && (
