@@ -89,7 +89,7 @@ type AutomationPayload = {
   channels?: Array<{ id: string; name: string }>;
 };
 type SniperDashboard = { enabled: boolean; forumId: string | null };
-type AISettings = { enabled: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean };
+type AISettings = { enabled: boolean; mentionEnabled?: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean };
 type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null };
 type InstagramPost = { id: string; authorId: string; caption: string; mediaUrl: string | null; status: string; createdAt: number };
 type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
@@ -290,7 +290,7 @@ function App() {
   const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
   const [sniperAvailable, setSniperAvailable] = useState(false);
-  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
+  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
   const [aiConfigured, setAIConfigured] = useState(false);
   const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: true, approvalRequired: false, feedChannelId: null });
@@ -689,7 +689,7 @@ function App() {
     const requests: Promise<unknown>[] = [];
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
-      setAISettings(result.ai || { enabled: false, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
+      setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
       setAIConfigured(result.configured === true);
       setAIChannels(result.channels || []);
     }));
@@ -1705,7 +1705,7 @@ function App() {
 
           {page === "ai" && (
             <>
-              <div className="section-heading"><div><h2>Inteligência Artificial do Gojo</h2><p>Defina o canal fixo da IA e o canal da equipe.</p></div><span className={aiSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{aiSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
+              <div className="section-heading"><div><h2>Inteligência Artificial do Gojo</h2><p>Converse no canal escolhido ou mencione @Gojo em outros canais.</p></div><span className={aiSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{aiSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a IA." /> : <>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Respostas por texto</h3><p className="card-help">{aiConfigured ? "Groq está configurada no bot." : "A chave GROQ_API_KEY ainda não foi detectada pelo bot."}</p></div><Toggle checked={aiSettings.enabled} disabled={!aiConfigured} onChange={value => void saveAISettings({ ...aiSettings, enabled: value })} /></div>
@@ -1714,6 +1714,7 @@ function App() {
                       <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                     </select>
                   </label>
+                  <div className="security-master"><div><h3>Responder quando mencionarem o Gojo</h3><p className="card-help">Permite conversar normalmente em qualquer canal ao marcar @Gojo, mesmo fora do canal fixo.</p></div><Toggle checked={aiSettings.mentionEnabled !== false} disabled={!aiSettings.enabled} onChange={value => void saveAISettings({ ...aiSettings, mentionEnabled: value })} /></div>
                   <label className="field-label">Canal da equipe / staff
                     <select disabled={!aiSettings.enabled} value={aiSettings.staffChannelId || ""} onChange={event => void saveAISettings({ ...aiSettings, staffChannelId: event.target.value || null })}>
                       <option value="">Não encaminhar para staff</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
