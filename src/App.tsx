@@ -1702,7 +1702,8 @@ function App() {
           {page === "instagram" && (
             <>
               <div className="section-heading"><div><h2>Instagram da Comunidade</h2><p>Configure o feed, o canal e os emojis de interação.</p></div><span className={instagramSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{instagramSettings.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
-              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar o feed." /> : <div className="content-card">
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar o feed." /> : <>
+              <div className="content-card">
                 <div className="security-master"><div><h3>Feed da comunidade</h3><p className="card-help">Ativa ou desativa as publicações do Instagram interno do Gojo.</p></div><Toggle checked={instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, enabled: value })} /></div>
                 <label className="field-label">Canal onde as publicações aparecem
                   <select disabled={!instagramSettings.enabled} value={instagramSettings.feedChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, feedChannelId: event.target.value || null })}>
@@ -1728,7 +1729,7 @@ function App() {
                     </div>
                   )) : <p className="muted">Nenhuma publicação pendente.</p>}
                 </div>
-              }
+              </>}
             </>
           )}
 
