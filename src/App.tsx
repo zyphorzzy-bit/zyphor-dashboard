@@ -700,7 +700,7 @@ function App() {
       setAIChannels(result.channels || []);
     }));
     if (page === "instagram") requests.push(api<{ posts?: InstagramPost[] }>(`/servers/${guild}/instagram/posts`, token).then(result => { if (active) setInstagramPosts(result.posts || []); }));
-    if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig(current => ({ ...current, ...result.welcome })); }));
+    if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig((current: any) => ({ ...current, ...result.welcome })); }));
     if (page === "antiBan") requests.push(api<{ antiBan?: AntiBanSettings; roles?: Array<{ id: string; name: string; position: number }> }>(`/servers/${guild}/anti-ban`, token).then(result => {
       if (!active) return;
       setAntiBanSettings(result.antiBan || { enabled: false, protectedRoleId: null, authorizedRoleId: null });
@@ -723,6 +723,7 @@ function App() {
         ai: "Inteligência Artificial",
         instagram: "Instagram da Comunidade",
         antiBan: "Proteção Anti-Ban",
+        welcome: "Mensagens e boas-vindas",
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
         store: "Loja ZYPhor",
@@ -938,7 +939,7 @@ function App() {
     setBusy(true);
     try {
       const result = await api<{ welcome: any }>(`/servers/${encodeURIComponent(selected.id)}/welcome`, token, { method: "PUT", body: JSON.stringify(next) });
-      setWelcomeConfig(current => ({ ...current, ...result.welcome }));
+      setWelcomeConfig((current: any) => ({ ...current, ...result.welcome }));
       notify("Boas-vindas e despedidas salvas.", "success");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível salvar as mensagens.", "error");
