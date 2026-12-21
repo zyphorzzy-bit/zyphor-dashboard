@@ -291,6 +291,7 @@ function App() {
   const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: true, approvalRequired: false, feedChannelId: null });
   const [emojiSettings, setEmojiSettings] = useState<EmojiSettings>({ like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
   const [antiBanSettings, setAntiBanSettings] = useState<AntiBanSettings>({ enabled: false, protectedRoleId: null, authorizedRoleId: null });
+  const [antiBanSetupMode, setAntiBanSetupMode] = useState(false);
   const [antiBanRoles, setAntiBanRoles] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
   const [managerUserId, setManagerUserId] = useState("");
@@ -1713,17 +1714,18 @@ function App() {
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a proteção." /> : <div className="content-card">
                 <div className="security-master"><div><h3>Ativar proteção de cargo</h3><p className="card-help">Se alguém retirar o cargo protegido de um membro, o Gojo tentará restaurá-lo automaticamente.</p></div><Toggle checked={antiBanSettings.enabled} onChange={value => void saveAntiBan({ ...antiBanSettings, enabled: value })} /></div>
                 <label className="field-label">Cargo protegido
-                  <select disabled={!antiBanSettings.enabled} value={antiBanSettings.protectedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, protectedRoleId: event.target.value || null }))}>
+                  <select disabled={!antiBanSettings.enabled && !antiBanSetupMode} value={antiBanSettings.protectedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, protectedRoleId: event.target.value || null }))}>
                     <option value="">Selecione o cargo protegido</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                   </select>
                 </label>
                 <label className="field-label">Único cargo autorizado a banir quem tem o cargo protegido
-                  <select disabled={!antiBanSettings.enabled} value={antiBanSettings.authorizedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, authorizedRoleId: event.target.value || null }))}>
+                  <select disabled={!antiBanSettings.enabled && !antiBanSetupMode} value={antiBanSettings.authorizedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, authorizedRoleId: event.target.value || null }))}>
                     <option value="">Selecione o cargo autorizado</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                   </select>
                 </label>
-                <p className="card-help">O dono do servidor continua com controle total. Para ativar, salve os dois cargos; o Gojo precisa ter Gerenciar Cargos e ficar acima do cargo protegido.</p>
-                <button className="primary-btn" onClick={() => void saveAntiBan(antiBanSettings)}>Salvar proteção</button>
+                <p className="card-help">O dono do servidor continua com controle total. O Gojo precisa ter Gerenciar Cargos e ficar acima do cargo protegido.</p>
+                {!antiBanSettings.enabled && <button className="ghost-btn" onClick={() => setAntiBanSetupMode(value => !value)}>{antiBanSetupMode ? "Bloquear edição" : "Configurar cargos protegidos"}</button>}
+                <button className="primary-btn" onClick={() => { setAntiBanSetupMode(false); void saveAntiBan(antiBanSettings); }}>Salvar proteção</button>
               </div>}
             </>
           )}
