@@ -311,6 +311,10 @@ function App() {
   } | null>(null);
   const [selectedVipDuration, setSelectedVipDuration] = useState<30 | 365 | null>(null);
   const [pixSecondsLeft, setPixSecondsLeft] = useState(300);
+  const [paymentHistory, setPaymentHistory] = useState<Array<{
+    id: string; type: string; guildName: string; amount: number;
+    paymentStatus: string; deliveryStatus: string; createdAt?: string | null; paidAt?: string | null;
+  }>>([]);
 
   const token = session?.access_token || "";
   const user = session?.user;
@@ -634,6 +638,24 @@ function App() {
     });
     return () => { active = false; };
   }, [page, selected?.id, token, notify]);
+
+
+  useEffect(() => {
+    if (!pix?.orderId || pix.paymentStatus !== "pending") return;
+    const timer = window.setInterval(() => {
+      setPixSecondsLeft(value => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [pix?.orderId, pix?.paymentStatus]);
+
+  useEffect(() => {
+    if (page !== "plans" || !token) return;
+    let active = true;
+    api<{ orders?: typeof paymentHistory }>("/orders", token)
+      .then(result => { if (active) setPaymentHistory(result.orders || []); })
+      .catch(error => console.error("[ZYPhor order history]", error));
+    return () => { active = false; };
+  }, [page, token]);
 
   const pageTitle = useMemo(
     () =>
@@ -1897,7 +1919,7 @@ function App() {
                       {pix.paymentStatus === "paid"
                         ? "PIX confirmado · VIP liberado"
                         : ["expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus) || pixSecondsLeft === 0
-                          ? "Tempo encerrado · PIX não será validado"
+                          ? "Cobrança expirada · se você já pagou, entre em contato com o suporte"
                           : `Aguardando pagamento · Expira em ${String(Math.floor(pixSecondsLeft / 60)).padStart(2, "0")}:${String(pixSecondsLeft % 60).padStart(2, "0")}`}
                     </div>
 
@@ -1944,6 +1966,20 @@ function App() {
                   </div>
                 </div>
               )}
+
+              <div className="content-card">
+                <h3>Histórico de pagamentos</h3>
+                <p className="card-help">Pedidos vinculados à sua conta Discord.</p>
+                {paymentHistory.length ? paymentHistory.map(order => (
+                  <div className="data-row" key={order.id}>
+                    <span>
+                      <b>{order.type === "vip" ? "Plano VIP" : "Compra na loja"} · {order.guildName}</b>
+                      <small>{order.createdAt ? new Date(order.createdAt).toLocaleString("pt-BR") : "Data indisponível"} · {order.deliveryStatus === "delivered" ? "Entrega concluída" : order.deliveryStatus === "manual_required" ? "Aguardando equipe" : "Entrega pendente"}</small>
+                    </span>
+                    <span><b>{money(order.amount)}</b><small>{order.paymentStatus === "paid" ? "Pago" : order.paymentStatus === "pending" ? "Pendente" : order.paymentStatus === "expired" ? "Expirado" : order.paymentStatus}</small></span>
+                  </div>
+                )) : <p className="muted">Nenhum pagamento encontrado.</p>}
+              </div>
             </>
           )}
 
