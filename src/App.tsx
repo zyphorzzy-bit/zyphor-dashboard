@@ -61,6 +61,7 @@ type SecurityConfig = {
   antiFlood: { enabled: boolean; maxDuplicates: number; intervalMs: number; deleteMessages: boolean; action: string };
   antiLinks: { enabled: boolean; blockInvites: boolean; blockExternalLinks: boolean; allowedDomains: string[]; deleteMessages: boolean; action: string };
   antiMentions: { enabled: boolean; maxMentions: number; deleteMessages: boolean; action: string };
+  blockedWords: { enabled: boolean; words: string[]; deleteMessages: boolean; action: string };
   ignoredChannels: string[];
   ignoredRoles: string[];
   whitelist: string[];
@@ -73,6 +74,7 @@ const DEFAULT_SECURITY: SecurityConfig = {
   antiFlood: { enabled: true, maxDuplicates: 4, intervalMs: 10000, deleteMessages: true, action: "timeout" },
   antiLinks: { enabled: false, blockInvites: true, blockExternalLinks: false, allowedDomains: [], deleteMessages: true, action: "warn" },
   antiMentions: { enabled: true, maxMentions: 5, deleteMessages: true, action: "timeout" },
+  blockedWords: { enabled: false, words: [], deleteMessages: true, action: "warn" },
   ignoredChannels: [],
   ignoredRoles: [],
   whitelist: [],
@@ -760,6 +762,7 @@ function App() {
         servers: "Meus servidores",
         settings: "Configurações do servidor",
         security: "Segurança e Anti",
+        tickets: "Tickets",
         automation: "Logs e Username Sniper",
         ai: "Inteligência Artificial",
         instagram: "Instagram da Comunidade",
