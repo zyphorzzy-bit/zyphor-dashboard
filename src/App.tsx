@@ -260,6 +260,8 @@ function App() {
     deliveryStatus: string;
     [key: string]: unknown;
   } | null>(null);
+  const [selectedVipDuration, setSelectedVipDuration] = useState<30 | 365 | null>(null);
+  const [pixSecondsLeft, setPixSecondsLeft] = useState(300);
 
   const token = session?.access_token || "";
   const user = session?.user;
@@ -736,6 +738,8 @@ function App() {
         paymentStatus: "pending",
         deliveryStatus: "pending"
       });
+      setPixSecondsLeft(300);
+      setSelectedVipDuration(null);
       notify("Cobrança Pix criada. Aguardando a confirmação do pagamento.", "success");
     } catch (error) {
       notify(
@@ -829,7 +833,16 @@ function App() {
     setPage(next);
     setMobileOpen(false);
     setPix(null);
+    setSelectedVipDuration(null);
   }
+
+  useEffect(() => {
+    if (!pix || pix.paymentStatus !== "pending") return;
+    const timer = window.setInterval(() => {
+      setPixSecondsLeft(value => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [pix?.orderId, pix?.paymentStatus]);
 
   if (booting) {
     return (
@@ -1632,7 +1645,7 @@ function App() {
                     "Recursos VIP habilitados"
                   ]}
                   featured
-                  onBuy={() => void checkout(30)}
+                  onBuy={() => { setPix(null); setSelectedVipDuration(30); }}
                   disabled={busy || !selected}
                 />
 
@@ -1644,10 +1657,30 @@ function App() {
                     "Todos os recursos VIP",
                     "Pagamento anual"
                   ]}
-                  onBuy={() => void checkout(365)}
+                  onBuy={() => { setPix(null); setSelectedVipDuration(365); }}
                   disabled={busy || !selected}
                 />
               </div>
+
+              {selectedVipDuration && !pix && (
+                <div className="content-card compact-card">
+                  <div className="pix-box">
+                    <b>Confirmar plano VIP</b>
+                    <p>
+                      Você selecionou o plano {selectedVipDuration === 30 ? "VIP Mensal · R$ 7,90" : "VIP Anual · R$ 90,70"}.
+                      Ao continuar, será criada uma cobrança PIX válida por 5 minutos.
+                    </p>
+                    <div className="plan-actions">
+                      <button className="primary-btn" disabled={busy} onClick={() => void checkout(selectedVipDuration)}>
+                        {busy ? "Preparando PIX..." : "Ir ao pagamento"}
+                      </button>
+                      <button className="ghost-btn" disabled={busy} onClick={() => setSelectedVipDuration(null)}>
+                        Não pagar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {pix && (
                 <div className="content-card compact-card">
@@ -1661,9 +1694,9 @@ function App() {
                     <div className="pix-payment-status" role="status">
                       {pix.paymentStatus === "paid"
                         ? "PIX confirmado · VIP liberado"
-                        : ["expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus)
-                          ? "Cobrança encerrada"
-                          : "Aguardando confirmação automática do PIX..."}
+                        : ["expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus) || pixSecondsLeft === 0
+                          ? "Tempo encerrado · PIX não será validado"
+                          : `Aguardando pagamento · Expira em ${String(Math.floor(pixSecondsLeft / 60)).padStart(2, "0")}:${String(pixSecondsLeft % 60).padStart(2, "0")}`}
                     </div>
 
                     {pix.qrCode && (
@@ -1678,6 +1711,10 @@ function App() {
                       readOnly
                       value={pix.pixCode}
                     />
+
+                    <button className="ghost-btn" onClick={() => setPix(null)}>
+                      Fechar pagamento
+                    </button>
 
                     <button
                       className="ghost-btn"
