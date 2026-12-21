@@ -1046,6 +1046,18 @@ textarea:focus-visible {
   resize: vertical;
 }
 
+.pix-payment-status {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(103, 232, 249, 0.22);
+  border-radius: 10px;
+  background: rgba(8, 145, 178, 0.09);
+  color: #a5f3fc;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+
 .pix-qr {
   display: block;
   width: 180px;
