@@ -1365,3 +1365,25 @@ textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* PAINEL DE SEGURANÇA */
+.status-pill{display:inline-flex;align-items:center;padding:5px 9px;border-radius:7px;font-size:9px;font-weight:900;letter-spacing:.07em}
+.status-pill.is-on{color:#6ee7b7;background:#123426;border:1px solid #236344}
+.status-pill.is-off{color:#fda4af;background:#351b22;border:1px solid #713541}
+.toggle-switch{min-width:112px;height:38px;display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:9px;font-size:9px;font-weight:900;transition:.18s}
+.toggle-switch span{width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0008}
+.toggle-switch.on{border:1px solid #28744f;background:#123c2b;color:#86efac}
+.toggle-switch.off{border:1px solid #793744;background:#3a1c24;color:#fda4af}
+.security-master,.anti-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.security-master h3,.anti-head h3{margin:0}
+.security-master .card-help,.anti-head .card-help{margin-bottom:0}
+.anti-title-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.security-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:10px}
+.security-fields .field-label{min-width:0}
+.security-fields select[multiple]{min-height:112px}
+.security-wide{grid-column:1/-1}
+.security-check{display:flex;align-items:center;gap:9px;margin:14px 0;color:#c4d0d8;font-size:11px}
+.security-check input{accent-color:#22d3ee;width:16px;height:16px}
+.security-savebar{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0;padding:13px 15px;border:1px solid #2b424b;border-radius:13px;background:#0e171deF;backdrop-filter:blur(16px);box-shadow:0 12px 35px #0008}
+.security-savebar span{color:#9aa8b4;font-size:10px}
+@media(max-width:600px){.security-fields{grid-template-columns:1fr}.security-wide{grid-column:auto}.security-master,.anti-head{align-items:flex-start}.security-savebar{align-items:stretch;flex-direction:column}.security-savebar .primary-btn{width:100%}}
