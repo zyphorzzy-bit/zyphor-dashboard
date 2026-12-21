@@ -410,21 +410,31 @@ function App() {
   useEffect(() => {
     let alive = true;
 
+    // Nunca deixe a tela inicial presa caso a restauração da sessão não responda.
+    const bootFallback = window.setTimeout(() => {
+      if (alive) {
+        setBooting(false);
+        setNotice({
+          message: "A autenticação demorou para responder. Entre novamente com o Discord.",
+          kind: "error"
+        });
+      }
+    }, 8000);
+
     supabase.auth
       .getSession()
       .then(({ data }) => {
         if (!alive) return;
-
+        window.clearTimeout(bootFallback);
         setSession(data.session);
         setBooting(false);
       })
       .catch((error: unknown) => {
         console.error("[ZYPhor auth]", error);
-
         if (alive) {
+          window.clearTimeout(bootFallback);
           setSession(null);
           setBooting(false);
-
           setNotice({
             message:
               "Não foi possível restaurar a sessão. Entre novamente com o Discord.",
@@ -437,11 +447,14 @@ function App() {
       supabase.auth.onAuthStateChange((_event, next) => {
         if (alive) {
           setSession(next);
+          setBooting(false);
+          window.clearTimeout(bootFallback);
         }
       });
 
     return () => {
       alive = false;
+      window.clearTimeout(bootFallback);
       listener.subscription.unsubscribe();
     };
   }, []);
