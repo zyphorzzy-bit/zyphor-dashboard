@@ -39,6 +39,7 @@ type Page =
   | "ai"
   | "instagram"
   | "antiBan"
+  | "welcome"
   | "identity"
   | "plans"
   | "store"
@@ -297,6 +298,7 @@ function App() {
   const [instagramPosts, setInstagramPosts] = useState<InstagramPost[]>([]);
   const [antiBanSettings, setAntiBanSettings] = useState<AntiBanSettings>({ enabled: false, protectedRoleId: null, authorizedRoleId: null });
   const [antiBanSetupMode, setAntiBanSetupMode] = useState(false);
+  const [welcomeConfig, setWelcomeConfig] = useState<any>({ enabled: false, format: "v2", channelId: null, title: "Boas-vindas!", message: "Seja bem-vindo(a), {user}! Você é o membro {memberCount} de {server}!", author: "", footer: "", thumbnail: "", image: "", color: 2281199, deleteAfterSeconds: 0, goodbyeEnabled: false, goodbyeFormat: "v2", goodbyeChannelId: null, goodbyeTitle: "Até logo!", goodbyeMessage: "{username} saiu do servidor.", goodbyeImage: "", goodbyeThumbnail: "", goodbyeDeleteAfterSeconds: 0 });
   const [antiBanRoles, setAntiBanRoles] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
   const [managerUserId, setManagerUserId] = useState("");
@@ -698,6 +700,7 @@ function App() {
       setAIChannels(result.channels || []);
     }));
     if (page === "instagram") requests.push(api<{ posts?: InstagramPost[] }>(`/servers/${guild}/instagram/posts`, token).then(result => { if (active) setInstagramPosts(result.posts || []); }));
+    if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig(current => ({ ...current, ...result.welcome })); }));
     if (page === "antiBan") requests.push(api<{ antiBan?: AntiBanSettings; roles?: Array<{ id: string; name: string; position: number }> }>(`/servers/${guild}/anti-ban`, token).then(result => {
       if (!active) return;
       setAntiBanSettings(result.antiBan || { enabled: false, protectedRoleId: null, authorizedRoleId: null });
@@ -928,6 +931,18 @@ function App() {
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível salvar o Instagram.", "error");
     }
+  }
+
+  async function saveWelcomeConfig(next: any) {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ welcome: any }>(`/servers/${encodeURIComponent(selected.id)}/welcome`, token, { method: "PUT", body: JSON.stringify(next) });
+      setWelcomeConfig(current => ({ ...current, ...result.welcome }));
+      notify("Boas-vindas e despedidas salvas.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar as mensagens.", "error");
+    } finally { setBusy(false); }
   }
 
   async function saveAntiBan(next: AntiBanSettings) {
@@ -1273,6 +1288,7 @@ function App() {
           </NavButton>
           <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
           <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
+          <NavButton active={page === "welcome"} icon={<Users size={18} />} onClick={() => { if (selected) setPage("welcome"); else go("servers"); }}>Mensagens e boas-vindas</NavButton>
           <NavButton active={page === "antiBan"} icon={<ShieldCheck size={18} />} onClick={() => { if (selected) setPage("antiBan"); else go("servers"); }}>Proteção Anti-Ban</NavButton>
           <NavButton active={page === "automation"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("automation"); else go("servers"); }}>
             Logs e Username Sniper
@@ -1749,6 +1765,39 @@ function App() {
                       <button className="primary-btn" onClick={() => void approveInstagramPost(post.id)}>Aprovar</button>
                     </div>
                   )) : <p className="muted">Nenhuma publicação pendente.</p>}
+                </div>
+              </>}
+            </>
+          )}
+
+          {page === "welcome" && (
+            <>
+              <div className="section-heading"><div><h2>Mensagens e boas-vindas</h2><p>Edite entradas, saídas e a aparência das mensagens do Gojo.</p></div></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar as mensagens." /> : <>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Boas-vindas</h3><p className="card-help">Mensagem automática quando alguém entrar.</p></div><Toggle checked={Boolean(welcomeConfig.enabled)} onChange={value => setWelcomeConfig((x:any) => ({...x,enabled:value}))} /></div>
+                  <label className="field-label">Canal<select value={welcomeConfig.channelId || ""} onChange={e => setWelcomeConfig((x:any)=>({...x,channelId:e.target.value||null}))}><option value="">Selecione um canal</option>{(serverOptions?.channels||[]).filter(ch=>[0,5, announcementChannelType()].includes(ch.type)).map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Formato<select value={welcomeConfig.format || "v2"} onChange={e=>setWelcomeConfig((x:any)=>({...x,format:e.target.value}))}><option value="v2">Components V2</option><option value="embed">Embed</option></select></label>
+                  <label className="field-label">Título<input value={welcomeConfig.title||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,title:e.target.value}))}/></label>
+                  <label className="field-label">Descrição<textarea rows={5} value={welcomeConfig.message||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,message:e.target.value}))}/></label>
+                  <label className="field-label">Autor<input value={welcomeConfig.author||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,author:e.target.value}))}/></label>
+                  <label className="field-label">Thumbnail (URL HTTPS)<input value={welcomeConfig.thumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,thumbnail:e.target.value}))}/></label>
+                  <label className="field-label">Imagem principal (URL HTTPS)<input value={welcomeConfig.image||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,image:e.target.value}))}/></label>
+                  <label className="field-label">Rodapé<input value={welcomeConfig.footer||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,footer:e.target.value}))}/></label>
+                  <label className="field-label">Apagar automaticamente<select value={String(welcomeConfig.deleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,deleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
+                  <p className="card-help">Variáveis: {"{user}"}, {"{username}"}, {"{server}"}, {"{memberCount}"}, {"{userId}"}.</p>
+                  <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar boas-vindas</button>
+                </div>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Mensagem de saída</h3><p className="card-help">Mensagem automática quando alguém sair.</p></div><Toggle checked={Boolean(welcomeConfig.goodbyeEnabled)} onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeEnabled:value}))}/></div>
+                  <label className="field-label">Canal<select value={welcomeConfig.goodbyeChannelId||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeChannelId:e.target.value||null}))}><option value="">Selecione um canal</option>{(serverOptions?.channels||[]).filter(ch=>[0,5].includes(ch.type)).map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Formato<select value={welcomeConfig.goodbyeFormat||"v2"} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeFormat:e.target.value}))}><option value="v2">Components V2</option><option value="embed">Embed</option></select></label>
+                  <label className="field-label">Título<input value={welcomeConfig.goodbyeTitle||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeTitle:e.target.value}))}/></label>
+                  <label className="field-label">Descrição<textarea rows={4} value={welcomeConfig.goodbyeMessage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeMessage:e.target.value}))}/></label>
+                  <label className="field-label">Thumbnail (URL HTTPS)<input value={welcomeConfig.goodbyeThumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeThumbnail:e.target.value}))}/></label>
+                  <label className="field-label">Imagem principal (URL HTTPS)<input value={welcomeConfig.goodbyeImage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeImage:e.target.value}))}/></label>
+                  <label className="field-label">Apagar automaticamente<select value={String(welcomeConfig.goodbyeDeleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeDeleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
+                  <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar mensagens</button>
                 </div>
               </>}
             </>
