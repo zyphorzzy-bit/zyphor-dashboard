@@ -75,9 +75,33 @@ type Notice = {
 };
 
 type ApiError = {
-  error?: string;
-  message?: string;
+  error?: unknown;
+  message?: unknown;
 };
+
+function readableApiMessage(value: unknown): string {
+  if (typeof value === "string" && value.trim()) return value.trim();
+
+  if (value && typeof value === "object") {
+    const item = value as Record<string, unknown>;
+    for (const key of ["message", "error", "detail", "descricao", "description", "msg"]) {
+      const nested = item[key];
+      if (typeof nested === "string" && nested.trim()) return nested.trim();
+      if (nested && typeof nested === "object") {
+        const message = readableApiMessage(nested);
+        if (message) return message;
+      }
+    }
+
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return "A API retornou um erro em formato desconhecido.";
+    }
+  }
+
+  return value == null ? "" : String(value);
+}
 
 type ServerPayload = {
   server?: {
@@ -166,10 +190,11 @@ async function api<T>(
   const result = await response.json().catch(() => ({})) as ApiError & T;
 
   if (!response.ok || result.error) {
+    const apiMessage = readableApiMessage(result.error) ||
+      readableApiMessage(result.message);
+
     throw new Error(
-      result.error ||
-      result.message ||
-      `Erro na API (${response.status})`
+      apiMessage || `Erro na API (${response.status})`
     );
   }
 
