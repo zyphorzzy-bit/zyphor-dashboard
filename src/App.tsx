@@ -522,7 +522,13 @@ function App() {
 
         if (!active) return;
         setPix(current => current && current.orderId === pix.orderId
-          ? { ...current, paymentStatus: status.paymentStatus, deliveryStatus: status.deliveryStatus }
+          ? {
+              ...current,
+              paymentStatus: status.paymentStatus === "paid" && !status.vipActivated
+                ? "processing"
+                : status.paymentStatus,
+              deliveryStatus: status.deliveryStatus
+            }
           : current);
 
         if (status.paymentStatus === "paid" && status.vipActivated) {
