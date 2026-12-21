@@ -35,10 +35,15 @@ type Page =
   | "servers"
   | "settings"
   | "security"
+  | "identity"
   | "plans"
   | "store"
   | "owner"
   | "support";
+
+type IdentityConfig = { avatarUrl: string; bannerUrl: string; name: string; bio: string; enabled: { avatar: boolean; banner: boolean; name: boolean; bio: boolean } };
+const DEFAULT_IDENTITY: IdentityConfig = { avatarUrl: "", bannerUrl: "", name: "", bio: "", enabled: { avatar: false, banner: false, name: false, bio: false } };
+type IdentityCapabilities = { avatar: boolean; banner: boolean; name: boolean; bio: boolean };
 
 type SecurityConfig = {
   enabled: boolean;
@@ -224,6 +229,8 @@ function App() {
 
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
+  const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
+  const [identityCapabilities, setIdentityCapabilities] = useState<IdentityCapabilities>({ avatar: false, banner: false, name: false, bio: false });
 
   const [managerUserId, setManagerUserId] = useState("");
   const [managerRoleId, setManagerRoleId] = useState("");
@@ -343,7 +350,7 @@ function App() {
       setBusy(true);
 
       try {
-        const [result, options, securityResult] = await Promise.all([
+        const [result, options, securityResult, identityResult] = await Promise.all([
           api<ServerPayload>(
             `/servers/${encodeURIComponent(server.id)}`,
             token
@@ -361,7 +368,8 @@ function App() {
           api<{ security?: SecurityConfig }>(
             `/servers/${encodeURIComponent(server.id)}/security`,
             token
-          ).catch(() => ({ security: DEFAULT_SECURITY }))
+          ).catch(() => ({ security: DEFAULT_SECURITY })),
+          api<{ identity?: IdentityConfig; capabilities?: IdentityCapabilities }>("/servers/" + encodeURIComponent(server.id) + "/identity", token).catch(() => ({ identity: DEFAULT_IDENTITY, capabilities: { avatar: false, banner: false, name: false, bio: false } }))
         ]);
 
         const data = result.server || null;
@@ -369,6 +377,8 @@ function App() {
         setServerData(data);
         setServerOptions(options);
         setSecurityConfig({ ...DEFAULT_SECURITY, ...(securityResult.security || {}) });
+        setIdentityConfig({ ...DEFAULT_IDENTITY, ...(identityResult.identity || {}), enabled: { ...DEFAULT_IDENTITY.enabled, ...(identityResult.identity?.enabled || {}) } });
+        setIdentityCapabilities(identityResult.capabilities || { avatar: false, banner: false, name: false, bio: false });
 
         setManagerUserId(
           options.permissions?.managerUserId || ""
@@ -499,6 +509,7 @@ function App() {
         servers: "Meus servidores",
         settings: "Configurações do servidor",
         security: "Segurança e Anti",
+        identity: "Personalização do Gojo",
         plans: "Planos VIP",
         store: "Loja ZYPhor",
         owner: "Owner Panel",
@@ -629,6 +640,18 @@ function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveIdentity() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ identity: IdentityConfig }>("/servers/" + encodeURIComponent(selected.id) + "/identity", token, { method: "PUT", body: JSON.stringify(identityConfig) });
+      setIdentityConfig({ ...DEFAULT_IDENTITY, ...(result.identity || {}) });
+      notify("Personalização deste servidor salva.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar a personalização.", "error");
+    } finally { setBusy(false); }
   }
 
   async function checkout(days: 30 | 365) {
@@ -886,6 +909,9 @@ function App() {
             onClick={() => go("plans")}
           >
             Planos e recursos
+          </NavButton>
+          <NavButton active={page === "identity"} icon={<Settings size={18} />} onClick={() => { if (selected) void loadServer(selected).then(() => setPage("identity")); else go("servers"); }}>
+            Personalização do Gojo
           </NavButton>
 
           <NavButton
@@ -1290,6 +1316,19 @@ function App() {
                   </button>
                 </div>
               )}
+            </>
+          )}
+
+          {page === "identity" && (
+            <>
+              <div className="section-heading"><div><h2>Personalização do Gojo</h2><p>Configurações individuais de {selected?.name || "cada servidor"}.</p></div><span className="plan-pill">{(serverData?.plan?.id || "free").toUpperCase()}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para personalizar o Gojo." /> : <>
+                <div className="content-card"><h3>Foto do perfil</h3><p className="card-help">Imagem usada nos painéis deste servidor. O avatar global do bot no Discord não pode ser diferente por servidor.</p><Toggle checked={identityConfig.enabled.avatar} disabled={!identityCapabilities.avatar} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, avatar: value } }))} /><label className="field-label">URL da foto<input value={identityConfig.avatarUrl} disabled={!identityCapabilities.avatar} onChange={event => setIdentityConfig(current => ({ ...current, avatarUrl: event.target.value }))} placeholder="https://..." /></label>{!identityCapabilities.avatar && <small>Disponível com VIP ativo.</small>}</div>
+                <div className="content-card"><h3>Banner</h3><p className="card-help">Banner visual dos painéis deste servidor.</p><Toggle checked={identityConfig.enabled.banner} disabled={!identityCapabilities.banner} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, banner: value } }))} /><label className="field-label">URL do banner<input value={identityConfig.bannerUrl} disabled={!identityCapabilities.banner} onChange={event => setIdentityConfig(current => ({ ...current, bannerUrl: event.target.value }))} placeholder="https://..." /></label>{!identityCapabilities.banner && <small>Disponível com VIP ativo.</small>}</div>
+                <div className="content-card"><h3>Nome do bot</h3><p className="card-help">Altera o apelido do Gojo somente neste servidor.</p><Toggle checked={identityConfig.enabled.name} disabled={!identityCapabilities.name} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, name: value } }))} /><label className="field-label">Nome personalizado<input value={identityConfig.name} maxLength={32} disabled={!identityCapabilities.name} onChange={event => setIdentityConfig(current => ({ ...current, name: event.target.value }))} placeholder="Nome do Gojo" /></label>{!identityCapabilities.name && <small>Disponível com VIP ativo.</small>}</div>
+                <div className="content-card"><h3>Bio</h3><p className="card-help">Descrição da identidade visual do Gojo neste servidor.</p><Toggle checked={identityConfig.enabled.bio} disabled={!identityCapabilities.bio} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, bio: value } }))} /><label className="field-label">Descrição<input value={identityConfig.bio} maxLength={190} disabled={!identityCapabilities.bio} onChange={event => setIdentityConfig(current => ({ ...current, bio: event.target.value }))} placeholder="Descrição personalizada" /></label>{!identityCapabilities.bio && <small>Disponível com VIP ativo.</small>}</div>
+                <div className="security-savebar"><span>Salvo separadamente por servidor.</span><button className="primary-btn" onClick={() => void saveIdentity()} disabled={busy}><Check size={16} /> {busy ? "Salvando..." : "Salvar personalização"}</button></div>
+              </>}
             </>
           )}
 
