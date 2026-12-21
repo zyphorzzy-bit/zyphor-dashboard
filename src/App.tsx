@@ -364,7 +364,8 @@ function App() {
         const data = result.server || null;
 
         setServerData(data);
-        setServerOptions(options);\n        setSecurityConfig({ ...DEFAULT_SECURITY, ...(securityResult.security || {}) });
+        setServerOptions(options);
+        setSecurityConfig({ ...DEFAULT_SECURITY, ...(securityResult.security || {}) });
 
         setManagerUserId(
           options.permissions?.managerUserId || ""
@@ -480,7 +481,8 @@ function App() {
       ({
         overview: "Visão geral",
         servers: "Meus servidores",
-        settings: "Configurações do servidor",\n        security: "Segurança e Anti",
+        settings: "Configurações do servidor",
+        security: "Segurança e Anti",
         plans: "Planos VIP",
         store: "Loja ZYPhor",
         owner: "Owner Panel",
@@ -888,7 +890,8 @@ function App() {
                 <NavButton
                   key={id}
                   active={
-                    (page === "settings" && id === "settings") ||\n                    (page === "security" && id === "security")
+                    (page === "settings" && id === "settings") ||
+                    (page === "security" && id === "security")
                   }
                   icon={<Icon size={17} />}
                   onClick={() => {
@@ -898,7 +901,13 @@ function App() {
                       } else {
                         go("servers");
                       }
-                    } else if (id === "security") {\n                      if (selected) {\n                        void loadServer(selected).then(() => setPage("security"));\n                      } else {\n                        go("servers");\n                      }\n                    } else if (id === "store") {
+                    } else if (id === "security") {
+                      if (selected) {
+                        void loadServer(selected).then(() => setPage("security"));
+                      } else {
+                        go("servers");
+                      }
+                    } else if (id === "store") {
                       go("store");
                     } else {
                       notify(
@@ -1830,7 +1839,16 @@ function App() {
   );
 }
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {\n  return (\n    <button type="button" role="switch" aria-checked={checked} className={`toggle-switch ${checked ? "on" : "off"}`} onClick={() => onChange(!checked)}>\n      <span />\n      <b>{checked ? "ATIVO" : "OFF"}</b>\n    </button>\n  );\n}\n\nfunction NavButton({
+function Toggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className={`toggle-switch ${checked ? "on" : "off"}`} onClick={() => onChange(!checked)}>
+      <span />
+      <b>{checked ? "ATIVO" : "OFF"}</b>
+    </button>
+  );
+}
+
+function NavButton({
   active,
   icon,
   onClick,
