@@ -88,7 +88,7 @@ type AutomationPayload = {
   channels?: Array<{ id: string; name: string }>;
 };
 type SniperDashboard = { enabled: boolean; forumId: string | null };
-type AISettings = { enabled: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean };
+type AISettings = { enabled: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean };
 type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null };
 type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
 type EmojiSettings = { like: string; trash: string; instagram: string; heart: string; link: string };
@@ -285,7 +285,7 @@ function App() {
   const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
   const [sniperAvailable, setSniperAvailable] = useState(false);
-  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, channelId: null, staffChannelId: null, ticketEnabled: false });
+  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
   const [aiConfigured, setAIConfigured] = useState(false);
   const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: true, approvalRequired: false, feedChannelId: null });
@@ -681,7 +681,7 @@ function App() {
     const requests: Promise<unknown>[] = [];
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
-      setAISettings(result.ai || { enabled: false, channelId: null, staffChannelId: null, ticketEnabled: false });
+      setAISettings(result.ai || { enabled: false, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
       setAIConfigured(result.configured === true);
       setAIChannels(result.channels || []);
     }));
@@ -1677,8 +1677,8 @@ function App() {
                   <small>O módulo de voz fica separado até conectar um provedor de áudio compatível com português.</small>
                 </div>
                 <div className="content-card">
-                  <h3>Ações de configuração pela IA</h3>
-                  <p className="card-help">A IA poderá executar mudanças permitidas somente após verificar as permissões do solicitante e confirmar ações importantes. Essa camada de execução ainda não está ligada; não vou mostrar um botão que finja executar ações.</p>
+                  <div className="security-master"><div><h3>Ações de configuração pela IA</h3><p className="card-help">Permite que administradores peçam ao Gojo alterações compatíveis pelo chat.</p></div><Toggle checked={aiSettings.allowConfigurationActions} disabled={!aiSettings.enabled} onChange={value => void saveAISettings({ ...aiSettings, allowConfigurationActions: value })} /></div>
+                  <small>Ações disponíveis nesta etapa: alterar prefixo, definir canal de boas-vindas, criar a estrutura de logs e trocar o cargo de suporte. Só o dono, administrador ou responsável configurado pode executá-las.</small>
                 </div>
               </>}
             </>
