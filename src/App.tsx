@@ -132,6 +132,9 @@ type ServerPayload = {
   server?: {
     settings?: {
       settings?: Record<string, unknown>;
+      prefix?: string;
+      language?: string;
+      [key: string]: unknown;
     };
     plan?: {
       id?: string;
