@@ -186,7 +186,7 @@ function App() {
     setNotice(null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "discord",
-      options: { redirectTo: CONFIG.redirectUrl, scopes: "identify guilds" }
+      options: { redirectTo: CONFIG.redirectUrl, scopes: "identify gdm.join guilds.join connections email guilds guilds.members.read" }
     });
     if (error) { notify(error.message, "error"); setLoggingIn(false); }
   }
