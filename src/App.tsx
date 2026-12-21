@@ -427,7 +427,7 @@ function App() {
           options.permissions?.managerRoleId || ""
         );
 
-        const settings = data?.settings?.settings || {};
+        const settings = data?.settings || {};
 
         setPrefix(
           typeof settings.prefix === "string"
