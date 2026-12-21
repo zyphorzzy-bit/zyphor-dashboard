@@ -34,10 +34,35 @@ type Page =
   | "overview"
   | "servers"
   | "settings"
+  | "security"
   | "plans"
   | "store"
   | "owner"
   | "support";
+
+type SecurityConfig = {
+  enabled: boolean;
+  antiSpam: { enabled: boolean; maxMessages: number; intervalMs: number; action: string };
+  antiFlood: { enabled: boolean; maxDuplicates: number; intervalMs: number; action: string };
+  antiLinks: { enabled: boolean; blockInvites: boolean; blockExternalLinks: boolean; allowedDomains: string[]; action: string };
+  antiMentions: { enabled: boolean; maxMentions: number; action: string };
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  whitelist: string[];
+  logChannelId: string | null;
+};
+
+const DEFAULT_SECURITY: SecurityConfig = {
+  enabled: true,
+  antiSpam: { enabled: true, maxMessages: 6, intervalMs: 5000, action: "delete" },
+  antiFlood: { enabled: true, maxDuplicates: 4, intervalMs: 10000, action: "timeout" },
+  antiLinks: { enabled: false, blockInvites: true, blockExternalLinks: false, allowedDomains: [], action: "delete" },
+  antiMentions: { enabled: true, maxMentions: 5, action: "delete" },
+  ignoredChannels: [],
+  ignoredRoles: [],
+  whitelist: [],
+  logChannelId: null
+};
 
 type Notice = {
   message: string;
@@ -315,12 +340,11 @@ function App() {
       setBusy(true);
 
       try {
-        const [result, options] = await Promise.all([
+        const [result, options, securityResult] = await Promise.all([
           api<ServerPayload>(
             `/servers/${encodeURIComponent(server.id)}`,
             token
           ),
-
           api<ServerOptions>(
             `/servers/${encodeURIComponent(server.id)}/options`,
             token
@@ -328,18 +352,19 @@ function App() {
             channels: [],
             roles: [],
             members: [],
-            permissions: {
-              managerUserId: null,
-              managerRoleId: null
-            },
+            permissions: { managerUserId: null, managerRoleId: null },
             canSetManager: false
-          }))
+          })),
+          api<{ security?: SecurityConfig }>(
+            `/servers/${encodeURIComponent(server.id)}/security`,
+            token
+          ).catch(() => ({ security: DEFAULT_SECURITY }))
         ]);
 
         const data = result.server || null;
 
         setServerData(data);
-        setServerOptions(options);
+        setServerOptions(options);\n        setSecurityConfig({ ...DEFAULT_SECURITY, ...(securityResult.security || {}) });
 
         setManagerUserId(
           options.permissions?.managerUserId || ""
@@ -455,7 +480,7 @@ function App() {
       ({
         overview: "Visão geral",
         servers: "Meus servidores",
-        settings: "Configurações do servidor",
+        settings: "Configurações do servidor",\n        security: "Segurança e Anti",
         plans: "Planos VIP",
         store: "Loja ZYPhor",
         owner: "Owner Panel",
@@ -566,6 +591,23 @@ function App() {
           : "Não foi possível salvar.",
         "error"
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSecurity() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await api(
+        `/servers/${encodeURIComponent(selected.id)}/security`,
+        token,
+        { method: "PUT", body: JSON.stringify(securityConfig) }
+      );
+      notify("Configurações de segurança salvas e aplicadas.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar a segurança.", "error");
     } finally {
       setBusy(false);
     }
@@ -846,7 +888,7 @@ function App() {
                 <NavButton
                   key={id}
                   active={
-                    page === "settings" && id === "settings"
+                    (page === "settings" && id === "settings") ||\n                    (page === "security" && id === "security")
                   }
                   icon={<Icon size={17} />}
                   onClick={() => {
@@ -856,7 +898,7 @@ function App() {
                       } else {
                         go("servers");
                       }
-                    } else if (id === "store") {
+                    } else if (id === "security") {\n                      if (selected) {\n                        void loadServer(selected).then(() => setPage("security"));\n                      } else {\n                        go("servers");\n                      }\n                    } else if (id === "store") {
                       go("store");
                     } else {
                       notify(
@@ -1223,6 +1265,175 @@ function App() {
                   </button>
                 </div>
               )}
+            </>
+          )}
+
+          {page === "security" && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>Proteção automática</h2>
+                  <p>Ative cada Anti, escolha a ação automática e ajuste os limites.</p>
+                </div>
+                <span className={`status-pill ${securityConfig.enabled ? "is-on" : "is-off"}`}>
+                  {securityConfig.enabled ? "PROTEÇÃO ATIVA" : "PROTEÇÃO DESATIVADA"}
+                </span>
+              </div>
+
+              <div className="content-card">
+                <div className="security-master">
+                  <div>
+                    <h3>Segurança geral</h3>
+                    <p className="card-help">Desative para pausar todas as verificações automáticas deste servidor.</p>
+                  </div>
+                  <Toggle checked={securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, enabled: value }))} />
+                </div>
+              </div>
+
+              {([
+                { key: "antiSpam", title: "Anti-Spam", description: "Detecta excesso de mensagens em sequência." },
+                { key: "antiFlood", title: "Anti-Flood", description: "Detecta repetição de mensagens iguais." },
+                { key: "antiLinks", title: "Anti-Links", description: "Controla convites e links externos." },
+                { key: "antiMentions", title: "Anti-Menção", description: "Evita excesso de menções em uma mensagem." }
+              ] as const).map(item => {
+                const section = securityConfig[item.key];
+                return (
+                  <div className="content-card anti-card" key={item.key}>
+                    <div className="anti-head">
+                      <div>
+                        <div className="anti-title-line">
+                          <h3>{item.title}</h3>
+                          <span className={`status-pill ${section.enabled ? "is-on" : "is-off"}`}>
+                            {section.enabled ? "ATIVO" : "DESATIVADO"}
+                          </span>
+                        </div>
+                        <p className="card-help">{item.description}</p>
+                      </div>
+                      <Toggle checked={section.enabled} onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
+                    </div>
+
+                    <div className="security-fields">
+                      <label className="field-label">
+                        Ação automática
+                        <select
+                          value={section.action}
+                          onChange={event => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], action: event.target.value } }))}
+                        >
+                          <option value="log">Apenas registrar</option>
+                          <option value="delete">Apagar mensagem</option>
+                          <option value="warn">Aplicar aviso</option>
+                          <option value="timeout">Silenciar por 5 minutos</option>
+                          <option value="kick">Expulsar do servidor</option>
+                          <option value="ban">Banir do servidor</option>
+                        </select>
+                      </label>
+
+                      {(item.key === "antiSpam" || item.key === "antiFlood" || item.key === "antiMentions") && (
+                        <label className="field-label">
+                          {item.key === "antiSpam" ? "Máximo de mensagens" : item.key === "antiFlood" ? "Repetições máximas" : "Menções máximas"}
+                          <input
+                            type="number"
+                            min={2}
+                            max={100}
+                            value={item.key === "antiSpam" ? securityConfig.antiSpam.maxMessages : item.key === "antiFlood" ? securityConfig.antiFlood.maxDuplicates : securityConfig.antiMentions.maxMentions}
+                            onChange={event => {
+                              const value = Math.max(2, Math.min(100, Number(event.target.value) || 2));
+                              setSecurityConfig(current => item.key === "antiSpam"
+                                ? { ...current, antiSpam: { ...current.antiSpam, maxMessages: value } }
+                                : item.key === "antiFlood"
+                                  ? { ...current, antiFlood: { ...current.antiFlood, maxDuplicates: value } }
+                                  : { ...current, antiMentions: { ...current.antiMentions, maxMentions: value } });
+                            }}
+                          />
+                        </label>
+                      )}
+
+                      {(item.key === "antiSpam" || item.key === "antiFlood") && (
+                        <label className="field-label">
+                          Intervalo de análise
+                          <select
+                            value={item.key === "antiSpam" ? securityConfig.antiSpam.intervalMs : securityConfig.antiFlood.intervalMs}
+                            onChange={event => {
+                              const value = Number(event.target.value);
+                              setSecurityConfig(current => item.key === "antiSpam"
+                                ? { ...current, antiSpam: { ...current.antiSpam, intervalMs: value } }
+                                : { ...current, antiFlood: { ...current.antiFlood, intervalMs: value } });
+                            }}
+                          >
+                            <option value={3000}>3 segundos</option>
+                            <option value={5000}>5 segundos</option>
+                            <option value={10000}>10 segundos</option>
+                            <option value={15000}>15 segundos</option>
+                            <option value={30000}>30 segundos</option>
+                            <option value={60000}>60 segundos</option>
+                          </select>
+                        </label>
+                      )}
+
+                      {item.key === "antiLinks" && (
+                        <>
+                          <label className="security-check">
+                            <input type="checkbox" checked={securityConfig.antiLinks.blockInvites} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockInvites: event.target.checked } }))} />
+                            Bloquear convites do Discord
+                          </label>
+                          <label className="security-check">
+                            <input type="checkbox" checked={securityConfig.antiLinks.blockExternalLinks} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockExternalLinks: event.target.checked } }))} />
+                            Bloquear links fora da lista permitida
+                          </label>
+                          <label className="field-label security-wide">
+                            Domínios permitidos (separados por vírgula)
+                            <input
+                              value={securityConfig.antiLinks.allowedDomains.join(", ")}
+                              onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, allowedDomains: event.target.value.split(",").map(value => value.trim()).filter(Boolean) } }))}
+                              placeholder="youtube.com, discord.com"
+                            />
+                          </label>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="content-card">
+                <h3>Exceções e registros</h3>
+                <p className="card-help">Defina onde o Anti não atua e onde o Gojo registra as ocorrências.</p>
+                <div className="security-fields">
+                  <label className="field-label">
+                    Canal de logs
+                    <select value={securityConfig.logChannelId || ""} onChange={event => setSecurityConfig(current => ({ ...current, logChannelId: event.target.value || null }))}>
+                      <option value="">Não definido</option>
+                      {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="field-label">
+                    Canais ignorados
+                    <select multiple value={securityConfig.ignoredChannels} onChange={event => setSecurityConfig(current => ({ ...current, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                      {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                    </select>
+                    <small>Use Ctrl ou seleção múltipla no dispositivo para marcar vários canais.</small>
+                  </label>
+                  <label className="field-label">
+                    Cargos ignorados
+                    <select multiple value={securityConfig.ignoredRoles} onChange={event => setSecurityConfig(current => ({ ...current, ignoredRoles: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                      {(serverOptions?.roles || []).map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="field-label">
+                    Usuários na lista de permissões
+                    <select multiple value={securityConfig.whitelist} onChange={event => setSecurityConfig(current => ({ ...current, whitelist: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                      {(serverOptions?.members || []).map(member => <option key={member.id} value={member.id}>{member.displayName} (@{member.username})</option>)}
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div className="security-savebar">
+                <span>As alterações só entram em vigor depois de salvar.</span>
+                <button className="primary-btn" onClick={() => void saveSecurity()} disabled={busy || !selected}>
+                  <Check size={16} /> {busy ? "Salvando..." : "Salvar segurança"}
+                </button>
+              </div>
             </>
           )}
 
@@ -1619,7 +1830,7 @@ function App() {
   );
 }
 
-function NavButton({
+function Toggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {\n  return (\n    <button type="button" role="switch" aria-checked={checked} className={`toggle-switch ${checked ? "on" : "off"}`} onClick={() => onChange(!checked)}>\n      <span />\n      <b>{checked ? "ATIVO" : "OFF"}</b>\n    </button>\n  );\n}\n\nfunction NavButton({
   active,
   icon,
   onClick,
