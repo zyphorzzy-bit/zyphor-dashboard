@@ -35,6 +35,7 @@ type Page =
   | "servers"
   | "settings"
   | "security"
+  | "tickets"
   | "automation"
   | "ai"
   | "instagram"
@@ -45,6 +46,10 @@ type Page =
   | "store"
   | "owner"
   | "support";
+
+type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null };
+type TicketOptions = { channels: Array<{ id: string; name: string }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
+const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
 
 type IdentityConfig = { avatarUrl: string; bannerUrl: string; name: string; bio: string; enabled: { avatar: boolean; banner: boolean; name: boolean; bio: boolean } };
 const DEFAULT_IDENTITY: IdentityConfig = { avatarUrl: "", bannerUrl: "", name: "", bio: "", enabled: { avatar: false, banner: false, name: false, bio: false } };
@@ -281,6 +286,8 @@ function App() {
   const [serverOptions, setServerOptions] =
     useState<ServerOptions | null>(null);
 
+  const [ticketSettings, setTicketSettings] = useState<TicketSettings>(DEFAULT_TICKETS);
+  const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
   const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
@@ -683,10 +690,11 @@ function App() {
 
 
   useEffect(() => {
-    if (!selected || !token || !["ai", "instagram", "antiBan"].includes(page)) return;
+    if (!selected || !token || !["ai", "instagram", "antiBan", "tickets"].includes(page)) return;
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
+    if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] }); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
       setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
@@ -857,6 +865,17 @@ function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function saveTickets() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ tickets: TicketSettings }>(`/servers/${encodeURIComponent(selected.id)}/tickets`, token, { method: "PUT", body: JSON.stringify(ticketSettings) });
+      setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || ticketSettings) });
+      notify("Configuração de tickets salva.", "success");
+    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar os tickets.", "error"); }
+    finally { setBusy(false); }
   }
 
   async function saveSecurity() {
@@ -1317,7 +1336,8 @@ function App() {
                   key={id}
                   active={
                     (page === "settings" && id === "settings") ||
-                    (page === "security" && id === "security")
+                    (page === "security" && id === "security") ||
+                    (page === "tickets" && id === "tickets")
                   }
                   icon={<Icon size={17} />}
                   onClick={() => {
@@ -1333,6 +1353,8 @@ function App() {
                       } else {
                         go("servers");
                       }
+                    } else if (id === "tickets") {
+                      if (selected) setPage("tickets"); else go("servers");
                     } else if (id === "store") {
                       go("store");
                     } else {
@@ -1889,6 +1911,48 @@ function App() {
                 <div className="content-card"><h3>Bio do perfil</h3><p className="card-help">Altera a bio do perfil do Gojo somente neste servidor.</p><Toggle checked={identityConfig.enabled.bio} disabled={!identityCapabilities.bio} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, bio: value } }))} /><label className="field-label">Descrição<input value={identityConfig.bio} maxLength={190} disabled={!identityCapabilities.bio || !identityConfig.enabled.bio} onChange={event => setIdentityConfig(current => ({ ...current, bio: event.target.value }))} placeholder="Descrição personalizada" /></label>{!identityCapabilities.bio && <small>Disponível com VIP ativo.</small>}</div>
                 {JSON.stringify(identityConfig) !== savedIdentitySnapshot && <div className="security-savebar"><span>Salvo separadamente por servidor.</span><button className="primary-btn" onClick={() => void saveIdentity()} disabled={busy}><Check size={16} /> {busy ? "Salvando..." : "Salvar personalização"}</button></div>}
               </>}
+            </>
+          )}
+
+          {page === "tickets" && (
+            <>
+              <div className="section-heading"><div><h2>Sistema de Tickets</h2><p>Escolha criar tickets em canais privados ou tópicos privados. O nome sempre identifica quem abriu.</p></div></div>
+              <div className="content-card">
+                <div className="security-master"><div><h3>Sistema ativado</h3><p className="card-help">Permite que os painéis publicados criem novos atendimentos.</p></div><Toggle checked={ticketSettings.enabled} onChange={value => setTicketSettings(current => ({ ...current, enabled: value }))}/></div>
+              </div>
+              <div className="content-card">
+                <h3>Onde criar os tickets</h3>
+                <label className="field-label">Formato de criação
+                  <select value={ticketSettings.creationMode} onChange={event => setTicketSettings(current => ({ ...current, creationMode: event.target.value as "channel" | "thread" }))}>
+                    <option value="channel">Canal privado</option><option value="thread">Tópico privado</option>
+                  </select>
+                </label>
+                {ticketSettings.creationMode === "channel" ? (
+                  <label className="field-label">Categoria para os canais
+                    <select value={ticketSettings.categoryId || ""} onChange={event => setTicketSettings(current => ({ ...current, categoryId: event.target.value || null }))}>
+                      <option value="">Sem categoria</option>{ticketOptions.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    </select>
+                  </label>
+                ) : (
+                  <label className="field-label">Canal onde os tópicos privados serão criados
+                    <select value={ticketSettings.parentChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, parentChannelId: event.target.value || null }))}>
+                      <option value="">Selecione um canal de texto</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}
+                    </select>
+                  </label>
+                )}
+                <p className="card-help">No modo tópico, o Gojo adiciona o autor e a equipe de suporte ao tópico privado. O bot precisa de Gerenciar Tópicos e permissões de acesso.</p>
+              </div>
+              <div className="content-card">
+                <h3>Equipe e registros</h3>
+                <label className="field-label">Cargo de suporte
+                  <select value={ticketSettings.supportRoleId || ""} onChange={event => setTicketSettings(current => ({ ...current, supportRoleId: event.target.value || null }))}><option value="">Sem cargo específico</option>{ticketOptions.roles.map(item => <option key={item.id} value={item.id}>@{item.name}</option>)}</select>
+                </label>
+                <label className="field-label">Canal de logs
+                  <select value={ticketSettings.logChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, logChannelId: event.target.value || null }))}><option value="">Sem canal de logs</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}</select>
+                </label>
+                <p className="card-help">Todo ticket recebe o nome de quem abriu e um número único, independentemente do painel ou assunto escolhido.</p>
+                <button className="primary-btn" onClick={() => void saveTickets()} disabled={busy}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
+              </div>
             </>
           )}
 
