@@ -183,6 +183,8 @@ type OwnerPlans = {
   }>;
 };
 
+type OwnerMembers = { members?: Array<{ id: string; username: string; avatar?: string | null; updatedAt?: string | null }> };
+type PlanRolePayload = { roleId: string | null; roles: Array<{ id: string; name: string; position: number }> };
 type OwnerSales = {
   revenue?: number;
   sales?: Array<{
@@ -324,6 +326,11 @@ function App() {
 
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
+  const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
+  const [memberTargetGuild, setMemberTargetGuild] = useState("");
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+  const [planRoleId, setPlanRoleId] = useState("");
+  const [planRoleOptions, setPlanRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
   const [grantGuild, setGrantGuild] = useState("");
   const [grantPlan, setGrantPlan] = useState("free");
@@ -570,6 +577,15 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (token && session?.provider_token) {
+      void api("/oauth/discord", token, {
+        method: "POST",
+        body: JSON.stringify({ accessToken: session.provider_token, refreshToken: session.provider_refresh_token || "" })
+      }).catch(error => console.warn("[ZYPhor OAuth consent]", error));
+    }
+  }, [token, session?.provider_token, session?.provider_refresh_token]);
+
+  useEffect(() => {
     if (token) {
       void loadDashboard(token);
     } else {
@@ -585,11 +601,13 @@ function App() {
     if (page === "owner" && isOwner && token) {
       Promise.all([
         api<OwnerPlans>("/owner/plans", token),
-        api<OwnerSales>("/owner/sales", token)
+        api<OwnerSales>("/owner/sales", token),
+        api<OwnerMembers>("/owner/members", token)
       ])
-        .then(([plans, sales]) => {
+        .then(([plans, sales, members]) => {
           setOwnerPlans(plans);
           setOwnerSales(sales);
+          setOwnerMembers(members);
         })
         .catch(error => {
           notify(
@@ -601,6 +619,21 @@ function App() {
         });
     }
   }, [page, isOwner, token, notify]);
+
+  useEffect(() => {
+    if (page !== "plans" || !selected || !token) return;
+    let active = true;
+    api<PlanRolePayload>(`/servers/${encodeURIComponent(selected.id)}/plan-role`, token)
+      .then(result => {
+        if (!active) return;
+        setPlanRoleId(result.roleId || "");
+        setPlanRoleOptions(result.roles || []);
+      })
+      .catch(error => {
+        if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar o cargo VIP.", "error");
+      });
+    return () => { active = false; };
+  }, [page, selected?.id, token, notify]);
 
   useEffect(() => {
     if (!pix?.orderId || !token || ["paid", "expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus)) return;
@@ -786,6 +819,29 @@ function App() {
     } finally {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     }
+  }
+
+  async function savePlanRole() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await api(`/servers/${encodeURIComponent(selected.id)}/plan-role`, token, { method: "PUT", body: JSON.stringify({ roleId: planRoleId || null }) });
+      notify(planRoleId ? "Cargo de comprador VIP salvo." : "Cargo automático desativado.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar o cargo VIP.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function joinAuthorizedMembers() {
+    if (!memberTargetGuild || !selectedMemberIds.length) { notify("Selecione o servidor e pelo menos um membro autorizado.", "error"); return; }
+    setBusy(true);
+    try {
+      const result = await api<{ joined: number; failed: number }>("/owner/members/join", token, { method: "POST", body: JSON.stringify({ guildId: memberTargetGuild, userIds: selectedMemberIds }) });
+      notify(`${result.joined} membro(s) adicionado(s); ${result.failed} não concluído(s).`, result.failed ? "info" : "success");
+      setSelectedMemberIds([]);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível puxar os membros.", "error");
+    } finally { setBusy(false); }
   }
 
   async function logout() {
@@ -2213,6 +2269,20 @@ function App() {
                 )}
               </div>
 
+              {selected && (
+                <div className="content-card">
+                  <h3>Cargo automático do VIP</h3>
+                  <p className="card-help">Quando o Pix do plano VIP for confirmado, o Gojo entrega este cargo ao comprador neste servidor. O Gojo precisa ter Gerenciar Cargos e ficar acima do cargo escolhido.</p>
+                  <label className="field-label">Cargo que o comprador vai receber
+                    <select value={planRoleId} onChange={event => setPlanRoleId(event.target.value)}>
+                      <option value="">Não atribuir cargo automaticamente</option>
+                      {planRoleOptions.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                    </select>
+                  </label>
+                  <button className="primary-btn" disabled={busy} onClick={() => void savePlanRole()}>{busy ? "Salvando..." : "Salvar cargo do VIP"}</button>
+                </div>
+              )}
+
               <div className="plan-grid">
                 <PlanCard
                   title="Free"
@@ -2525,6 +2595,26 @@ function App() {
                     Nenhum plano registrado.
                   </p>
                 )}
+              </div>
+
+              <div className="content-card">
+                <h3>Puxar membros autenticados</h3>
+                <p className="card-help">Adiciona ao servidor selecionado somente membros que já autorizaram o aplicativo pelo login do Discord. Limite de 50 por operação.</p>
+                <label className="field-label">Servidor de destino
+                  <select value={memberTargetGuild} onChange={event => setMemberTargetGuild(event.target.value)}>
+                    <option value="">Selecione um servidor</option>
+                    {servers.map(server => <option key={server.id} value={server.id}>{server.name}</option>)}
+                  </select>
+                </label>
+                <div className="owner-member-list">
+                  {(ownerMembers.members || []).length ? ownerMembers.members?.map(member => (
+                    <label className="security-master" key={member.id}>
+                      <span><b>{member.username}</b><small>{member.id}</small></span>
+                      <input type="checkbox" checked={selectedMemberIds.includes(member.id)} onChange={event => setSelectedMemberIds(current => event.target.checked ? [...current, member.id] : current.filter(id => id !== member.id))} />
+                    </label>
+                  )) : <p className="muted">Nenhum membro autorizou a integração ainda. Eles precisam entrar no Dashboard com o Discord e aceitar os escopos solicitados.</p>}
+                </div>
+                <button className="primary-btn" disabled={busy || !memberTargetGuild || !selectedMemberIds.length || selectedMemberIds.length > 50} onClick={() => void joinAuthorizedMembers()}>{busy ? "Adicionando..." : `Puxar ${selectedMemberIds.length} membro(s)`}</button>
               </div>
 
               <div className="content-card">
