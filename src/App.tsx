@@ -1581,7 +1581,6 @@ function App() {
                         {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"]] as const).map(([key,label]) => (
                           <label className="field-label" key={key}>{label}
                             <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value } })}>
-                              <option value="">Canal automático original</option>
                               {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                             </select>
                           </label>
