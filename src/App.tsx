@@ -157,6 +157,13 @@ function App() {
       if (!alive) return;
       setSession(data.session);
       setBooting(false);
+    }).catch((error: unknown) => {
+      console.error("[ZYPhor auth]", error);
+      if (alive) {
+        setSession(null);
+        setBooting(false);
+        setNotice({ message: "Não foi possível restaurar a sessão. Entre novamente com o Discord.", kind: "error" });
+      }
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       if (alive) setSession(next);
