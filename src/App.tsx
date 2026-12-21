@@ -275,6 +275,7 @@ function App() {
   const [identityCapabilities, setIdentityCapabilities] = useState<IdentityCapabilities>({ avatar: false, banner: false, name: false, bio: false });
   const [logsConfig, setLogsConfig] = useState<LogsDashboard | null>(null);
   const [automationRoles, setAutomationRoles] = useState<Array<{ id: string; name: string }>>([]);
+  const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
   const [sniperAvailable, setSniperAvailable] = useState(false);
 
@@ -631,6 +632,7 @@ function App() {
       if (!active) return;
       if (logsResult.logs) setLogsConfig(logsResult.logs);
       setAutomationRoles(logsResult.roles || []);
+      setAutomationChannels(logsResult.channels || []);
       setSniperConfig(sniperResult.sniper || { enabled: false, forumId: null });
       setSniperAvailable(sniperResult.available === true);
     }).catch(error => {
@@ -839,6 +841,7 @@ function App() {
         body: JSON.stringify({
           enabled: next.enabled,
           enabledTypes: next.enabledTypes,
+          channels: next.channels,
           accessRoleIds: next.accessRoleIds,
           ignoredChannels: next.ignoredChannels,
           retentionDays: next.retentionDays
@@ -1573,6 +1576,15 @@ function App() {
                       <div className="security-fields">
                         {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"]] as const).map(([key,label]) => (
                           <div className="security-master" key={key}><span>{label}</span><Toggle checked={logsConfig.enabledTypes?.[key] !== false} disabled={!logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
+                        ))}
+
+                        {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"]] as const).map(([key,label]) => (
+                          <label className="field-label" key={key}>{label}
+                            <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value } })}>
+                              <option value="">Canal automático original</option>
+                              {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                            </select>
+                          </label>
                         ))}
                         <label className="field-label">Cargos que podem visualizar os logs
                           <select multiple disabled={!logsConfig.enabled} value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
