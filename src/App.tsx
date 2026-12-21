@@ -128,7 +128,9 @@ function App() {
     try {
       const [result, options] = await Promise.all([
         api<ServerPayload>(`/servers/${encodeURIComponent(server.id)}`, token),
-        api<ServerOptions>(`/servers/${encodeURIComponent(server.id)}/options`, token)
+        api<ServerOptions>(`/servers/${encodeURIComponent(server.id)}/options`, token).catch(() => ({
+          channels: [], roles: [], members: [], permissions: {}, canSetManager: false
+        }))
       ]);
       const data = result.server || null;
       setServerData(data);
