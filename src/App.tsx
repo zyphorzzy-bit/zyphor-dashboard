@@ -251,8 +251,13 @@ function App() {
   const [grantDays, setGrantDays] = useState("30");
 
   const [pix, setPix] = useState<{
+    orderId: string;
     pixCode: string;
     qrCode?: string;
+    amount: number;
+    duration: number;
+    paymentStatus: string;
+    deliveryStatus: string;
     [key: string]: unknown;
   } | null>(null);
 
@@ -502,6 +507,48 @@ function App() {
     }
   }, [page, isOwner, token, notify]);
 
+  useEffect(() => {
+    if (!pix?.orderId || !token || pix.paymentStatus === "paid") return;
+
+    let active = true;
+    const checkPayment = async () => {
+      try {
+        const status = await api<{
+          paymentStatus: string;
+          deliveryStatus: string;
+          vipActivated: boolean;
+          amount: number;
+        }>(`/orders/${encodeURIComponent(pix.orderId)}/status`, token);
+
+        if (!active) return;
+        setPix(current => current && current.orderId === pix.orderId
+          ? { ...current, paymentStatus: status.paymentStatus, deliveryStatus: status.deliveryStatus }
+          : current);
+
+        if (status.paymentStatus === "paid" && status.vipActivated) {
+          notify("PIX confirmado! O VIP foi liberado para o servidor.", "success");
+          if (selected) {
+            const refreshed = await api<ServerPayload>(
+              `/servers/${encodeURIComponent(selected.id)}`, token
+            );
+            if (active) setServerData(refreshed.server || null);
+          }
+        } else if (["expired", "cancelled", "refunded", "failed"].includes(status.paymentStatus)) {
+          notify("Este pagamento não está mais pendente. Gere uma nova cobrança se necessário.", "error");
+        }
+      } catch (error) {
+        console.error("[ZYPhor payment status]", error);
+      }
+    };
+
+    void checkPayment();
+    const interval = window.setInterval(() => void checkPayment(), 4000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [pix?.orderId, pix?.paymentStatus, token, selected?.id, notify]);
+
   const pageTitle = useMemo(
     () =>
       ({
@@ -672,14 +719,18 @@ function App() {
         }
       );
 
-      if (!result?.pixCode) {
-        throw new Error(
-          "A API não retornou o código Pix."
-        );
+      if (!result?.pixCode || !result.orderId) {
+        throw new Error("A API não retornou os dados completos do Pix.");
       }
 
-      setPix(result);
-      notify("Cobrança Pix criada.", "success");
+      setPix({
+        ...result,
+        amount: Number(result.amount || 0),
+        duration: days,
+        paymentStatus: "pending",
+        deliveryStatus: "pending"
+      });
+      notify("Cobrança Pix criada. Aguardando a confirmação do pagamento.", "success");
     } catch (error) {
       notify(
         error instanceof Error
@@ -1598,9 +1649,24 @@ function App() {
                     <b>Pagamento Pix</b>
 
                     <p>
-                      Use o código Pix abaixo no aplicativo
-                      do seu banco.
+                      Plano VIP de {pix.duration === 365 ? "365 dias" : "30 dias"} · Valor exato: <strong>{money(pix.amount)}</strong>
                     </p>
+
+                    <div className="pix-payment-status" role="status">
+                      {pix.paymentStatus === "paid"
+                        ? "PIX confirmado · VIP liberado"
+                        : ["expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus)
+                          ? "Cobrança encerrada"
+                          : "Aguardando confirmação automática do PIX..."}
+                    </div>
+
+                    {pix.qrCode && (
+                      <img
+                        className="pix-qr"
+                        src={String(pix.qrCode)}
+                        alt="QR Code Pix para pagamento do plano VIP"
+                      />
+                    )}
 
                     <textarea
                       readOnly
@@ -1629,17 +1695,7 @@ function App() {
                       Copiar código Pix
                     </button>
 
-                    {pix.qrCode && (
-                      <img
-                        className="pix-qr"
-                        src={
-                          String(pix.qrCode).startsWith("data:")
-                            ? String(pix.qrCode)
-                            : `data:image/png;base64,${pix.qrCode}`
-                        }
-                        alt="QR Code Pix"
-                      />
-                    )}
+
                   </div>
                 </div>
               )}
