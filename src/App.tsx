@@ -2377,9 +2377,17 @@ function App() {
                   </p>
                 </div>
 
-                <span className="plan-pill owner-pill">
-                  OWNER
-                </span>
+                <div className="owner-actions">
+                  <span className="plan-pill owner-pill">OWNER</span>
+                  <a
+                    className="primary-btn inline-btn"
+                    href="https://discord.com/oauth2/authorize?client_id=1565501078001426432&permissions=1099513724935&scope=bot%20applications.commands"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Bot size={16} /> Adicionar Gojo a um servidor <ArrowUpRight size={16} />
+                  </a>
+                </div>
               </div>
 
               <div className="stats-grid">
