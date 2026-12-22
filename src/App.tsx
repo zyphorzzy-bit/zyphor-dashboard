@@ -941,10 +941,13 @@ function App() {
     if (!selected) return;
     setBusy(true);
     try {
+      // incidents are server-generated history and must never be sent back as editable settings.
+      const securityPayload = { ...securityConfig } as SecurityConfig & { incidents?: unknown };
+      delete securityPayload.incidents;
       await api(
         `/servers/${encodeURIComponent(selected.id)}/security`,
         token,
-        { method: "PUT", body: JSON.stringify(securityConfig) }
+        { method: "PUT", body: JSON.stringify(securityPayload) }
       );
       setSavedSecuritySnapshot(JSON.stringify(securityConfig));
       notify("Configurações de segurança salvas e aplicadas.", "success");
