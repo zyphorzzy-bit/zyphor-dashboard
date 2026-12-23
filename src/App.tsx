@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Giveaways from "./Giveaways";
+import Tickets from "./Tickets";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp,
@@ -1997,46 +1998,15 @@ function App() {
             </>
           )}
 
-          {page === "tickets" && (
-            <>
-              <div className="section-heading"><div><h2>Sistema de Tickets</h2><p>Escolha criar tickets em canais privados ou tópicos privados. O nome sempre identifica quem abriu.</p></div></div>
-              <div className="content-card">
-                <div className="security-master"><div><h3>Sistema ativado</h3><p className="card-help">Permite que os painéis publicados criem novos atendimentos.</p></div><Toggle checked={ticketSettings.enabled} onChange={value => setTicketSettings(current => ({ ...current, enabled: value }))}/></div>
-              </div>
-              <div className="content-card">
-                <h3>Onde criar os tickets</h3>
-                <label className="field-label">Formato de criação
-                  <select value={ticketSettings.creationMode} onChange={event => setTicketSettings(current => ({ ...current, creationMode: event.target.value as "channel" | "thread" }))}>
-                    <option value="channel">Canal privado</option><option value="thread">Tópico privado</option>
-                  </select>
-                </label>
-                {ticketSettings.creationMode === "channel" ? (
-                  <label className="field-label">Categoria para os canais
-                    <select value={ticketSettings.categoryId || ""} onChange={event => setTicketSettings(current => ({ ...current, categoryId: event.target.value || null }))}>
-                      <option value="">Sem categoria</option>{ticketOptions.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                    </select>
-                  </label>
-                ) : (
-                  <label className="field-label">Canal onde os tópicos privados serão criados
-                    <select value={ticketSettings.parentChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, parentChannelId: event.target.value || null }))}>
-                      <option value="">Selecione um canal de texto</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}
-                    </select>
-                  </label>
-                )}
-                <p className="card-help">No modo tópico, o Gojo adiciona o autor e a equipe de suporte ao tópico privado. O bot precisa de Gerenciar Tópicos e permissões de acesso.</p>
-              </div>
-              <div className="content-card">
-                <h3>Equipe e registros</h3>
-                <label className="field-label">Cargo de suporte
-                  <select value={ticketSettings.supportRoleId || ""} onChange={event => setTicketSettings(current => ({ ...current, supportRoleId: event.target.value || null }))}><option value="">Sem cargo específico</option>{ticketOptions.roles.map(item => <option key={item.id} value={item.id}>@{item.name}</option>)}</select>
-                </label>
-                <label className="field-label">Canal de logs
-                  <select value={ticketSettings.logChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, logChannelId: event.target.value || null }))}><option value="">Sem canal de logs</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}</select>
-                </label>
-                <p className="card-help">Todo ticket recebe o nome de quem abriu e um número único, independentemente do painel ou assunto escolhido.</p>
-                <button className="primary-btn" onClick={() => void saveTickets()} disabled={busy}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
-              </div>
-            </>
+          {page === "tickets" && selected && (
+            <Tickets
+              guildId={selected.id}
+              token={token}
+              channels={ticketOptions.channels}
+              categories={ticketOptions.categories}
+              roles={ticketOptions.roles}
+              onNotice={notify}
+            />
           )}
 
           {page === "moderation" && (
