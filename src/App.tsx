@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import Giveaways from "./Giveaways";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp,
@@ -37,6 +38,7 @@ type Page =
   | "moderation"
   | "security"
   | "tickets"
+  | "giveaways"
   | "automation"
   | "ai"
   | "instagram"
@@ -768,6 +770,7 @@ function App() {
         moderation: "Moderação",
         security: "Segurança",
         tickets: "Tickets",
+        giveaways: "Sorteios",
         automation: "Logs e Username Sniper",
         ai: "Inteligência Artificial",
         instagram: "Instagram da Comunidade",
@@ -1389,6 +1392,7 @@ function App() {
             Planos e recursos
           </NavButton>
           <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
+          <NavButton active={page === "giveaways"} icon={<Gift size={18} />} onClick={() => { if (selected) setPage("giveaways"); else go("servers"); }}>Sorteios</NavButton>
           <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
           <NavButton active={page === "welcome"} icon={<Users size={18} />} onClick={() => { if (selected) setPage("welcome"); else go("servers"); }}>Mensagens e boas-vindas</NavButton>
           <NavButton active={page === "antiBan"} icon={<ShieldCheck size={18} />} onClick={() => { if (selected) setPage("antiBan"); else go("servers"); }}>Proteção Anti-Ban</NavButton>
@@ -2713,6 +2717,15 @@ function App() {
                 )}
               </div>
             </>
+          )}
+
+          {page === "giveaways" && (
+            <Giveaways
+              guildId={selected?.id || ""}
+              token={token}
+              channels={serverOptions?.channels || []}
+              onNotice={(message, kind) => notify(message, kind)}
+            />
           )}
 
           {page === "support" && (
