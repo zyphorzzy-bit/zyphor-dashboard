@@ -96,7 +96,7 @@ type AutomationPayload = {
   channels?: Array<{ id: string; name: string }>;
 };
 type SniperDashboard = { enabled: boolean; forumId: string | null };
-type AISettings = { enabled: boolean; mentionEnabled?: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean };
+type AISettings = { enabled: boolean; mentionEnabled?: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean; voiceEnabled: boolean };
 type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null };
 type InstagramPost = { id: string; authorId: string; caption: string; mediaUrl: string | null; status: string; createdAt: number };
 type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
@@ -301,8 +301,9 @@ function App() {
   const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
   const [sniperAvailable, setSniperAvailable] = useState(false);
-  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
+  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false });
   const [aiConfigured, setAIConfigured] = useState(false);
+  const [voiceConfigured, setVoiceConfigured] = useState(false);
   const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: true, approvalRequired: false, feedChannelId: null });
   const [emojiSettings, setEmojiSettings] = useState<EmojiSettings>({ like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
@@ -730,10 +731,11 @@ function App() {
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
     if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] }); }));
-    if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
+    if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; voiceConfigured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
-      setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
+      setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false });
       setAIConfigured(result.configured === true);
+      setVoiceConfigured(result.voiceConfigured === true);
       setAIChannels(result.channels || []);
     }));
     if (page === "instagram") requests.push(api<{ instagram?: InstagramSettings; emojiSettings?: EmojiSettings; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/instagram`, token).then(result => {
@@ -1810,9 +1812,15 @@ function App() {
                   <div className="security-master"><div><h3>IA dentro dos tickets</h3><p className="card-help">O Gojo também pode responder nos atendimentos abertos.</p></div><Toggle checked={aiSettings.ticketEnabled} disabled={!aiSettings.enabled} onChange={value => void saveAISettings({ ...aiSettings, ticketEnabled: value })} /></div>
                 </div>
                 <div className="content-card">
-                  <h3>Voz e áudio do Gojo</h3>
-                  <p className="card-help">A resposta em texto já usa Groq. O TTS atual da Groq não oferece voz em português brasileiro; não vou ativar uma voz em inglês fingindo que é a voz PT-BR do Gojo.</p>
-                  <small>O módulo de voz fica separado até conectar um provedor de áudio compatível com português.</small>
+                  <h3>Formato da resposta</h3>
+                  <p className="card-help">O Gojo envia somente um formato por interação: texto ou áudio, nunca os dois.</p>
+                  <label className="field-label">Como o Gojo deve responder
+                    <select disabled={!aiSettings.enabled || !voiceConfigured} value={aiSettings.voiceEnabled ? "audio" : "text"} onChange={event => void saveAISettings({ ...aiSettings, voiceEnabled: event.target.value === "audio" })}>
+                      <option value="text">Somente texto</option>
+                      <option value="audio" disabled={!voiceConfigured}>Somente áudio</option>
+                    </select>
+                  </label>
+                  <small>{voiceConfigured ? "Voz configurada. No modo áudio, o Gojo não envia texto junto." : "Configure VOICEHUE_API_KEY na hospedagem para liberar o modo de áudio."}</small>
                 </div>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Ações de configuração pela IA</h3><p className="card-help">Permite que administradores peçam ao Gojo alterações compatíveis pelo chat.</p></div><Toggle checked={aiSettings.allowConfigurationActions} disabled={!aiSettings.enabled} onChange={value => void saveAISettings({ ...aiSettings, allowConfigurationActions: value })} /></div>
