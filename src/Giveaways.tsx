@@ -118,7 +118,7 @@ export default function Giveaways({ guildId, token, channels, onNotice }: Props)
         <label className="field-label">Descrição<textarea rows={3} maxLength={1500} value={description} onChange={e => setDescription(e.target.value)} placeholder="Informações adicionais (opcional)" /></label>
         <label className="field-label">Imagem / banner (URL HTTPS)<input type="url" value={image} onChange={e => setImage(e.target.value)} placeholder="https://..." /></label>
         <div className="form-grid">
-          <label className="field-label">Canal de publicação<select required value={channelId} onChange={e => setChannelId(e.target.value)}><option value="">Selecione o canal</option>{channels.filter(ch => [0,5,15].includes(ch.type || 0)).map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+          <label className="field-label">Canal de publicação<select required value={channelId} onChange={e => setChannelId(e.target.value)}><option value="">Selecione o canal</option>{channels.filter(ch => [0,5].includes(ch.type || 0)).map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
           <label className="field-label">Quantidade de ganhadores<select value={winnerCount} onChange={e => setWinnerCount(e.target.value)}>{Array.from({length:20},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}</select></label>
           <label className="field-label">Duração<select value={duration} onChange={e => setDuration(e.target.value)}><option value="3600000">1 hora</option><option value="21600000">6 horas</option><option value="43200000">12 horas</option><option value="86400000">24 horas</option><option value="172800000">2 dias</option><option value="604800000">7 dias</option><option value="2592000000">30 dias</option></select></label>
         </div>
@@ -130,7 +130,7 @@ export default function Giveaways({ guildId, token, channels, onNotice }: Props)
         <div className="security-master"><div><h3>Sorteios ativos</h3><p className="card-help">Ações refletem diretamente na mensagem publicada pelo Gojo.</p></div><span className="status-pill is-on">{active.length} ATIVO(S)</span></div>
         {loading ? <p className="muted">Carregando sorteios...</p> : active.length ? active.map(item => (
           <div className="data-row giveaway-row" key={item.id}>
-            <span><b>{item.title}</b><small>Prêmio: {item.prize} · <Users size={13} style={{verticalAlign:"middle"}} /> {item.participants?.length || 0} participantes · <Trophy size={13} style={{verticalAlign:"middle"}} /> {item.winnerCount} ganhador(es)</small><small>Encerra: {date(item.endsAt)} · Canal: #{channels.find(ch=>ch.id===item.channelId)?.name || item.channelId}</small></span>
+            <span><b>{item.title}</b><small>Prêmio: {item.prize} · <Users size={13} style={{verticalAlign:"middle"}} /> {item.participants?.length || 0} participantes · <Trophy size={13} style={{verticalAlign:"middle"}} /> {item.winnerCount} ganhador(es)</small><small>Encerra: {date(item.endsAt)} · Canal: #{channels.find(ch=>ch.id===item.channelId)?.name || item.channelId}</small>{item.participants?.length > 0 && <details><summary>Ver participantes ({item.participants.length})</summary><p>{item.participants.map(id => "@" + id).join(", ")}</p></details>}</span>
             <button className="danger-btn" disabled={saving} onClick={() => void runAction(item.id,"end")}><StopCircle size={15}/> Encerrar</button>
           </div>
         )) : <p className="muted">Nenhum sorteio ativo neste servidor.</p>}
