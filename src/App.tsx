@@ -46,7 +46,6 @@ type Page =
   | "welcome"
   | "identity"
   | "plans"
-  | "store"
   | "owner"
   | "support";
 
@@ -778,7 +777,6 @@ function App() {
         welcome: "Mensagens e boas-vindas",
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
-        store: "Loja ZYPhor",
         owner: "Owner Panel",
         support: "Suporte"
       } satisfies Record<Page, string>)[page],
@@ -2481,25 +2479,6 @@ function App() {
                   </div>
                 )) : <p className="muted">Nenhum pagamento encontrado.</p>}
               </div>
-            </>
-          )}
-
-          {page === "store" && (
-            <>
-              <div className="section-heading">
-                <div>
-                  <h2>Loja ZYPhor</h2>
-                  <p>
-                    Produtos e personalizações disponíveis
-                    para sua conta.
-                  </p>
-                </div>
-              </div>
-
-              <Empty
-                title="Loja em integração"
-                detail="A API atual não expõe rotas de catálogo, carrinho e entrega. Nenhuma compra será simulada. Esta área será conectada quando as rotas da loja estiverem prontas."
-              />
             </>
           )}
 
