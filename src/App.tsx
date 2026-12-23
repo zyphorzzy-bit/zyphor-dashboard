@@ -7,7 +7,7 @@ import {
   Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp,
   CreditCard, Crown, Gauge, LayoutDashboard, LogOut, Menu,
   RefreshCw, Server, Settings, Shield, ShieldCheck,
-  Sparkles, Users, X, Zap
+  Sparkles, Users, X, Zap, Gift
 } from "lucide-react";
 
 const CONFIG = {
@@ -2724,7 +2724,7 @@ function App() {
               guildId={selected?.id || ""}
               token={token}
               channels={serverOptions?.channels || []}
-              onNotice={(message, kind) => notify(message, kind)}
+              onNotice={notify}
             />
           )}
 
