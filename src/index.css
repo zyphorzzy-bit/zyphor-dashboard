@@ -1556,3 +1556,28 @@ body{background:radial-gradient(ellipse at 76% -10%,#12404b55,transparent 38%),r
 .toast{backdrop-filter:blur(18px);border-color:#35505b}
 @media(max-width:850px){.sidebar{border-right:1px solid #2b424d}.topbar{box-shadow:0 8px 25px #0002}}
 @media(max-width:600px){.hero{border-radius:17px!important}.hero-symbol{opacity:.92!important}.stat-card{background:linear-gradient(145deg,#15212a,#10171d)!important}}
+
+
+.ticket-builder-block,
+.ticket-option-editor {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid rgba(148, 163, 184, .16);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, .34);
+}
+.ticket-option-editor { margin-bottom: 14px; }
+.ticket-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.ticket-builder-block .security-master,
+.ticket-option-editor .security-master { align-items: center; gap: 12px; }
+.ticket-builder-block textarea,
+.ticket-option-editor textarea { min-height: 88px; resize: vertical; }
+@media (max-width: 640px) {
+  .ticket-builder-block, .ticket-option-editor { padding: 12px; }
+  .ticket-panel-actions > button { width: 100%; }
+}
