@@ -213,11 +213,11 @@ export default function Tickets({ guildId, token, channels, categories, roles, o
   }
 
   function addMenu() {
-    if (draft.menus.length >= 5) { onNotice("O Discord permite até 5 menus por mensagem.", "error"); return; }
+    if (draft.menus.length + Math.ceil(draft.buttons.length / 5) >= 5) { onNotice("O painel já atingiu o limite de 5 linhas de componentes do Discord.", "error"); return; }
     updateDraft({ menus: [...draft.menus, { id: newId("menu"), placeholder: "Escolha uma opção", options: [{ label: "Nova opção", description: "", value: newId("op"), emoji: "" }] }] });
   }
   function addButton() {
-    if (draft.buttons.length >= 25) { onNotice("O painel pode ter até 25 botões no total.", "error"); return; }
+    if (draft.buttons.length >= 25 || draft.menus.length + Math.ceil((draft.buttons.length + 1) / 5) > 5) { onNotice("O painel atingiu o limite de componentes do Discord (5 linhas e até 25 botões).", "error"); return; }
     updateDraft({ buttons: [...draft.buttons, { id: newId("btn"), label: "Abrir atendimento", description: "", value: newId("op"), emoji: "", style: "primary" }] });
   }
   function updateMenu(index: number, patch: Partial<TicketMenu>) {
@@ -261,7 +261,7 @@ export default function Tickets({ guildId, token, channels, categories, roles, o
         <label className="field-label">Imagem do painel (URL HTTPS)<input value={draft.image || ""} placeholder="https://..." onChange={event => updateDraft({ image: event.target.value || null })}/></label>
         <label className="field-label">Canal para publicar<select value={publishChannel} onChange={event => setPublishChannel(event.target.value)}><option value="">Selecione um canal</option>{channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}</select></label>
       </div>
-      <div className="security-master"><div><h3>Menus de seleção</h3><p className="card-help">Adicione/remova menus e edite cada opção. Cada opção abre um atendimento.</p></div><button className="ghost-btn" onClick={addMenu} disabled={busy || draft.menus.length >= 5}>+ Adicionar select menu</button></div>
+      <div className="security-master"><div><h3>Menus de seleção</h3><p className="card-help">Adicione/remova menus e edite cada opção. Cada opção abre um atendimento.</p></div><button className="ghost-btn" onClick={addMenu} disabled={busy || draft.menus.length + Math.ceil(draft.buttons.length / 5) >= 5}>+ Adicionar select menu</button></div>
       {draft.menus.map((menu, mi) => <div key={menu.id} className="ticket-builder-block">
         <div className="security-master"><b>Menu {mi + 1}</b><button className="danger-btn" onClick={() => updateDraft({ menus: draft.menus.filter((_, i) => i !== mi) })}>Remover menu</button></div>
         <label className="field-label">Texto do menu<input value={menu.placeholder} maxLength={150} onChange={event => updateMenu(mi, { placeholder: event.target.value })}/></label>
@@ -278,7 +278,7 @@ export default function Tickets({ guildId, token, channels, categories, roles, o
         <button className="ghost-btn" onClick={() => addMenuOption(mi)} disabled={menu.options.length >= 25}>+ Adicionar opção ao menu</button>
       </div>)}
 
-      <div className="security-master"><div><h3>Botões de abertura</h3><p className="card-help">Botões também abrem tickets diretamente, sem precisar escolher um menu.</p></div><button className="ghost-btn" onClick={addButton} disabled={draft.buttons.length >= 25}>+ Adicionar botão</button></div>
+      <div className="security-master"><div><h3>Botões de abertura</h3><p className="card-help">Botões também abrem tickets diretamente, sem precisar escolher um menu.</p></div><button className="ghost-btn" onClick={addButton} disabled={draft.buttons.length >= 25 || draft.menus.length + Math.ceil((draft.buttons.length + 1) / 5) > 5}>+ Adicionar botão</button></div>
       {draft.buttons.map((button, bi) => <div className="ticket-option-editor" key={button.id}>
         <div className="security-master"><b>Botão {bi + 1}</b><button className="danger-btn" onClick={() => updateDraft({ buttons: draft.buttons.filter((_, i) => i !== bi) })}>Remover botão</button></div>
         <div className="form-grid">
