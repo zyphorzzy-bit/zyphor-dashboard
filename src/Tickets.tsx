@@ -137,8 +137,7 @@ export default function Tickets({ guildId, token, channels, categories, roles, o
   }
 
   async function createPanel() {
-    const id = window.prompt("Escolha um identificador curto para o painel (ex.: suporte):");
-    if (!id) return;
+    const id = `painel-${Date.now().toString(36)}`;
     setBusy(true);
     try {
       const result = await request<{ panel: TicketPanel; panelId: string }>(`/servers/${encodeURIComponent(guildId)}/tickets/panels`, {
@@ -154,8 +153,8 @@ export default function Tickets({ guildId, token, channels, categories, roles, o
     } finally { setBusy(false); }
   }
 
-  async function savePanel() {
-    if (!panelId) return;
+  async function savePanel(): Promise<boolean> {
+    if (!panelId) return false;
     if (draft.menus.length + draft.buttons.length === 0) {
       onNotice("Adicione pelo menos um botão ou select menu antes de salvar.", "error");
       return;
@@ -169,8 +168,10 @@ export default function Tickets({ guildId, token, channels, categories, roles, o
       setDraft(saved);
       setPanels(current => ({ ...current, [panelId]: saved }));
       onNotice("Painel salvo. Se já estiver publicado, o Gojo atualiza a mensagem.", "success");
+      return true;
     } catch (error) {
       onNotice(error instanceof Error ? error.message : "Não foi possível salvar o painel.", "error");
+      return false;
     } finally { setBusy(false); }
   }
 
@@ -181,7 +182,8 @@ export default function Tickets({ guildId, token, channels, categories, roles, o
     }
     setBusy(true);
     try {
-      await savePanel();
+      const saved = await savePanel();
+      if (!saved) return;
       const result = await request<{ channelId: string; messageId: string }>(`/servers/${encodeURIComponent(guildId)}/tickets/panels/${encodeURIComponent(panelId)}/publish`, {
         method: "POST", body: JSON.stringify({ channelId: publishChannel })
       });
