@@ -34,6 +34,7 @@ type Page =
   | "overview"
   | "servers"
   | "settings"
+  | "moderation"
   | "security"
   | "tickets"
   | "automation"
@@ -262,12 +263,10 @@ const moduleGroups = [
   {
     title: "Comunidade",
     items: [
-      ["economy", "Economia", CreditCard],
       ["battle", "Batalhas e cartas", Sparkles],
       ["music", "Música", Activity],
       ["levels", "Níveis e conquistas", Crown],
       ["creator", "Creator", Users],
-      ["store", "Loja", ShoppingBag],
       ["statistics", "Estatísticas", Gauge]
     ]
   }
@@ -294,6 +293,7 @@ function App() {
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
+  const [punishmentDm, setPunishmentDm] = useState({ enabled: true, title: "Você recebeu uma punição", imageUrl: "", supportEnabled: true, supportLabel: "Suporte", supportUrl: CONFIG.supportUrl });
   const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
   const [identityCapabilities, setIdentityCapabilities] = useState<IdentityCapabilities>({ avatar: false, banner: false, name: false, bio: false });
   const [logsConfig, setLogsConfig] = useState<LogsDashboard | null>(null);
@@ -726,11 +726,12 @@ function App() {
 
 
   useEffect(() => {
-    if (!selected || !token || !["ai", "instagram", "antiBan", "tickets"].includes(page)) return;
+    if (!selected || !token || !["ai", "instagram", "antiBan", "tickets", "moderation"].includes(page)) return;
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
     if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] }); }));
+    if (page === "moderation") requests.push(api<{ punishmentDm?: typeof punishmentDm }>(`/servers/${guild}/punishment-dm`, token).then(result => { if (active && result.punishmentDm) setPunishmentDm(current => ({ ...current, ...result.punishmentDm })); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; voiceConfigured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
       setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false });
@@ -763,7 +764,8 @@ function App() {
         overview: "Visão geral",
         servers: "Meus servidores",
         settings: "Configurações do servidor",
-        security: "Segurança e Anti",
+        moderation: "Moderação",
+        security: "Segurança",
         tickets: "Tickets",
         automation: "Logs e Username Sniper",
         ai: "Inteligência Artificial",
@@ -926,6 +928,21 @@ function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function savePunishmentDm() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ punishmentDm: typeof punishmentDm }>(`/servers/${encodeURIComponent(selected.id)}/punishment-dm`, token, {
+        method: "PUT",
+        body: JSON.stringify(punishmentDm)
+      });
+      setPunishmentDm(current => ({ ...current, ...result.punishmentDm }));
+      notify("Configuração das DMs de punição salva.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar as DMs de punição.", "error");
+    } finally { setBusy(false); }
   }
 
   async function saveTickets() {
@@ -1381,14 +1398,6 @@ function App() {
             Personalização do Gojo
           </NavButton>
 
-          <NavButton
-            active={page === "store"}
-            icon={<ShoppingBag size={18} />}
-            onClick={() => go("store")}
-          >
-            Loja
-          </NavButton>
-
           {moduleGroups.map(group => (
             <div key={group.title}>
               <span className="nav-caption">
@@ -1400,6 +1409,7 @@ function App() {
                   key={id}
                   active={
                     (page === "settings" && id === "settings") ||
+                    (page === "moderation" && id === "moderation") ||
                     (page === "security" && id === "security") ||
                     (page === "tickets" && id === "tickets")
                   }
@@ -1411,6 +1421,8 @@ function App() {
                       } else {
                         go("servers");
                       }
+                    } else if (id === "moderation") {
+                      if (selected) setPage("moderation"); else go("servers");
                     } else if (id === "security") {
                       if (selected) {
                         void loadServer(selected).then(() => setPage("security"));
@@ -1419,8 +1431,6 @@ function App() {
                       }
                     } else if (id === "tickets") {
                       if (selected) setPage("tickets"); else go("servers");
-                    } else if (id === "store") {
-                      go("store");
                     } else {
                       notify(
                         "Este módulo ainda precisa de uma rota de configuração disponibilizada pela API do Gojo. Nenhuma alteração foi simulada.",
@@ -2022,6 +2032,44 @@ function App() {
                 </label>
                 <p className="card-help">Todo ticket recebe o nome de quem abriu e um número único, independentemente do painel ou assunto escolhido.</p>
                 <button className="primary-btn" onClick={() => void saveTickets()} disabled={busy}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
+              </div>
+            </>
+          )}
+
+          {page === "moderation" && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>Central de moderação</h2>
+                  <p>Configure as mensagens privadas enviadas quando uma punição é aplicada. As proteções automáticas ficam em Segurança.</p>
+                </div>
+              </div>
+              <div className="content-card">
+                <div className="security-master">
+                  <div><h3>Notificar por mensagem privada</h3><p className="card-help">O Gojo informa ao membro qual ação foi aplicada, o servidor, o motivo e a duração.</p></div>
+                  <Toggle checked={punishmentDm.enabled} onChange={value => setPunishmentDm(current => ({ ...current, enabled: value }))} />
+                </div>
+                <label className="field-label">Título da mensagem
+                  <input maxLength={256} value={punishmentDm.title} disabled={!punishmentDm.enabled} onChange={event => setPunishmentDm(current => ({ ...current, title: event.target.value }))} />
+                </label>
+                <label className="field-label">Imagem da mensagem (URL HTTPS)
+                  <input type="url" placeholder="https://..." value={punishmentDm.imageUrl} disabled={!punishmentDm.enabled} onChange={event => setPunishmentDm(current => ({ ...current, imageUrl: event.target.value }))} />
+                </label>
+                <div className="security-master">
+                  <div><h3>Botão de suporte</h3><p className="card-help">Sem botão de apelação. Apenas o link de suporte configurado.</p></div>
+                  <Toggle checked={punishmentDm.supportEnabled} disabled={!punishmentDm.enabled} onChange={value => setPunishmentDm(current => ({ ...current, supportEnabled: value }))} />
+                </div>
+                <label className="field-label">Texto do botão
+                  <input maxLength={80} value={punishmentDm.supportLabel} disabled={!punishmentDm.enabled || !punishmentDm.supportEnabled} onChange={event => setPunishmentDm(current => ({ ...current, supportLabel: event.target.value }))} />
+                </label>
+                <label className="field-label">Link de suporte
+                  <input type="url" value={punishmentDm.supportUrl} disabled={!punishmentDm.enabled || !punishmentDm.supportEnabled} onChange={event => setPunishmentDm(current => ({ ...current, supportUrl: event.target.value }))} />
+                </label>
+                <button className="primary-btn" onClick={() => void savePunishmentDm()} disabled={busy}>{busy ? "Salvando..." : "Salvar moderação"}</button>
+              </div>
+              <div className="content-card">
+                <h3>Ações de moderação</h3>
+                <p className="card-help">Banimento, expulsão, timeout, remoção de timeout e advertências continuam disponíveis pelos comandos de moderação do Gojo. Esta área controla as notificações dessas ações.</p>
               </div>
             </>
           )}
