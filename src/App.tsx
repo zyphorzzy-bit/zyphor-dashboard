@@ -726,12 +726,13 @@ function App() {
 
 
   useEffect(() => {
-    if (!selected || !token || !["ai", "instagram", "antiBan", "tickets", "moderation"].includes(page)) return;
+    if (!selected || !token || !["ai", "instagram", "antiBan", "tickets", "moderation", "security"].includes(page)) return;
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
     if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] }); }));
     if (page === "moderation") requests.push(api<{ punishmentDm?: typeof punishmentDm }>(`/servers/${guild}/punishment-dm`, token).then(result => { if (active && result.punishmentDm) setPunishmentDm(current => ({ ...current, ...result.punishmentDm })); }));
+    if (page === "security") requests.push(api<{ security?: SecurityConfig }>(`/servers/${guild}/security`, token).then(result => { if (!active || !result.security) return; const next = { ...DEFAULT_SECURITY, ...result.security, antiSpam: { ...DEFAULT_SECURITY.antiSpam, ...(result.security.antiSpam || {}) }, antiFlood: { ...DEFAULT_SECURITY.antiFlood, ...(result.security.antiFlood || {}) }, antiLinks: { ...DEFAULT_SECURITY.antiLinks, ...(result.security.antiLinks || {}) }, antiMentions: { ...DEFAULT_SECURITY.antiMentions, ...(result.security.antiMentions || {}) }, blockedWords: { ...DEFAULT_SECURITY.blockedWords, ...(result.security.blockedWords || {}) } }; setSecurityConfig(next); setSavedSecuritySnapshot(JSON.stringify(next)); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; voiceConfigured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
       setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false });
