@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Giveaways from "./Giveaways";
 import Tickets from "./Tickets";
+import GifManager from "./GifManager";
 import { createClient, type Session } from "@supabase/supabase-js";
 import {
   Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp,
@@ -2665,6 +2666,8 @@ function App() {
                   </p>
                 )}
               </div>
+
+              <GifManager token={token} onNotice={notify} />
             </>
           )}
 
