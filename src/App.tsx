@@ -2440,10 +2440,10 @@ function App() {
               <div className="content-card">
                 <h3>Histórico de pagamentos</h3>
                 <p className="card-help">Pedidos vinculados à sua conta Discord.</p>
-                {paymentHistory.length ? paymentHistory.map(order => (
+                {paymentHistory.filter(order => order.type === "vip").length ? paymentHistory.filter(order => order.type === "vip").map(order => (
                   <div className="data-row" key={order.id}>
                     <span>
-                      <b>{order.type === "vip" ? "Plano VIP" : "Compra na loja"} · {order.guildName}</b>
+                      <b>Plano VIP · {order.guildName}</b>
                       <small>{order.createdAt ? new Date(order.createdAt).toLocaleString("pt-BR") : "Data indisponível"} · {order.deliveryStatus === "delivered" ? "Entrega concluída" : order.deliveryStatus === "manual_required" ? "Aguardando equipe" : "Entrega pendente"}</small>
                     </span>
                     <span><b>{money(order.amount)}</b><small>{order.paymentStatus === "paid" ? "Pago" : order.paymentStatus === "pending" ? "Pendente" : order.paymentStatus === "expired" ? "Expirado" : order.paymentStatus}</small></span>
