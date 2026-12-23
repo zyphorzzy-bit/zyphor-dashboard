@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Gift, RefreshCw, Trophy, Users, Clock3, RotateCcw, StopCircle } from "lucide-react";
+import type { FormEvent } from "react";
+import { Gift, RefreshCw, Trophy, Users, RotateCcw, StopCircle } from "lucide-react";
 
 type Channel = { id: string; name: string; type?: number };
 type Giveaway = {
@@ -63,7 +64,7 @@ export default function Giveaways({ guildId, token, channels, onNotice }: Props)
 
   useEffect(() => { void reload(); }, [reload]);
 
-  async function createGiveaway(event: React.FormEvent<HTMLFormElement>) {
+  async function createGiveaway(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!guildId) return;
     setSaving(true);
