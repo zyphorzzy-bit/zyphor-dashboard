@@ -787,6 +787,7 @@ function App() {
         overview: "Visão geral",
         servers: "Meus servidores",
         settings: "Configurações do servidor",
+        economy: "Economia ZCoins",
         moderation: "Moderação",
         security: "Segurança",
         tickets: "Tickets",
