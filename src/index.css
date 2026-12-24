@@ -1634,3 +1634,57 @@ body{background:radial-gradient(ellipse at 76% -10%,#12404b55,transparent 38%),r
 .owner-member-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:#8c9aa4;font-size:11px}
 .owner-member-actions .primary-btn{margin:0}
 @media(max-width:700px){.owner-hero{align-items:flex-start;flex-direction:column;padding:20px}.owner-hero .inline-btn{width:100%;justify-content:center}.owner-tabs{margin:0 -2px}.owner-tabs button{padding:0 12px}.owner-stats{grid-template-columns:1fr}.owner-card-heading{align-items:flex-start;flex-direction:column}.owner-member-actions{align-items:stretch;flex-direction:column}.owner-member-actions .primary-btn{width:100%}}
+
+
+/* CENTRAL DE LOGS — ZYPhor */
+.logs-page-heading{align-items:flex-end;margin-bottom:22px}
+.logs-eyebrow{display:block;color:#67e8f9;font-size:9px;font-weight:900;letter-spacing:.18em;margin-bottom:8px}
+.logs-page-heading h2{margin:0;font-size:clamp(25px,4vw,34px);letter-spacing:-.055em}
+.logs-page-heading p{margin:7px 0 0;color:#91a3ad;font-size:12px;line-height:1.65}
+.logs-setup-card{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:17px;padding:22px;border:1px solid #2b4853;border-radius:18px;background:radial-gradient(ellipse at 90% 0%,#12394466,transparent 48%),linear-gradient(145deg,#14212a,#0e151b);box-shadow:0 16px 45px #0003;margin-bottom:17px}
+.logs-setup-mark{width:48px;height:48px;display:grid;place-items:center;border:1px solid #32616d;border-radius:14px;background:#12303a;color:#8deafa}
+.logs-setup-copy h3{margin:0 0 6px;font-size:16px}
+.logs-setup-copy p{margin:0;color:#93a5af;font-size:11px;line-height:1.7;max-width:650px}
+.logs-setup-card .primary-btn{white-space:nowrap;margin:0}
+.logs-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.logs-summary-item{display:flex;align-items:center;gap:10px;min-width:0;padding:13px;border:1px solid #2a424c;border-radius:13px;background:linear-gradient(145deg,#14212a,#101820)}
+.logs-summary-dot{width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:#55d6c0;box-shadow:0 0 12px #55d6c055}
+.logs-summary-item.is-muted .logs-summary-dot{background:#66727b;box-shadow:none}
+.logs-summary-item>div{display:grid;gap:4px;min-width:0;flex:1}
+.logs-summary-item b{font-size:11px;color:#eaf5f8}
+.logs-summary-item small{font-size:9px;color:#8599a4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logs-summary-item strong{font-size:9px;letter-spacing:.08em;color:#72dfca}
+.logs-summary-item.is-muted strong{color:#84919a}
+.logs-control-card{padding:22px}
+.logs-master{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:3px 0 20px;border-bottom:1px solid #293b44}
+.logs-master h3{margin:0;font-size:17px}
+.logs-master .card-help{max-width:650px;margin:6px 0 0}
+.logs-subheading{margin:23px 0 12px}
+.logs-subheading h3{margin:0;font-size:13px}
+.logs-subheading p{margin:5px 0 0;color:#82949f;font-size:10px;line-height:1.6}
+.logs-type-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.logs-type-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid #2a3d47;border-radius:12px;background:#101a21}
+.logs-type-card>div{display:grid;gap:5px}
+.logs-type-card b{font-size:11px}
+.logs-type-card small{font-size:9px;color:#82949f;line-height:1.5}
+.logs-channel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.logs-channel-field{margin:0}
+.logs-channel-field>span{display:block;margin-bottom:7px;color:#c7d5db;font-size:10px;font-weight:800}
+.logs-advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.logs-advanced-grid .field-label{margin:0}
+.logs-advanced-grid .field-label small{display:block;margin-top:7px;color:#82949f;font-size:9px;line-height:1.5}
+.logs-control-card select{border-color:#30434d;background:#0c141a}
+.logs-control-card select:focus{outline:2px solid #67e8f955;border-color:#67e8f9}
+@media(max-width:760px){
+  .logs-setup-card{grid-template-columns:44px minmax(0,1fr);padding:17px;gap:12px}
+  .logs-setup-mark{width:42px;height:42px}
+  .logs-setup-card .primary-btn{grid-column:1/-1;width:100%}
+  .logs-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .logs-page-heading{align-items:flex-start;flex-direction:column}
+  .logs-summary-grid,.logs-type-grid,.logs-channel-grid,.logs-advanced-grid{grid-template-columns:1fr}
+  .logs-control-card{padding:15px}
+  .logs-type-card{padding:12px}
+  .logs-master{align-items:flex-start}
+}
