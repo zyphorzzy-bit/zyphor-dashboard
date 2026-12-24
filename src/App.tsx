@@ -55,9 +55,7 @@ type Page =
 type EconomySettings = { enabled: boolean; transferEnabled: boolean; currencyName: string; dailyAmount: number; startingBalance: number; maxBalance: number; registeredAccounts?: number; transactionCount?: number };
 const DEFAULT_ECONOMY: EconomySettings = { enabled: true, transferEnabled: true, currencyName: "ZCoins", dailyAmount: 250, startingBalance: 0, maxBalance: 999999999999 };
 
-type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null };
 type TicketOptions = { channels: Array<{ id: string; name: string }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
-const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
 
 type IdentityConfig = { avatarUrl: string; bannerUrl: string; name: string; bio: string; enabled: { avatar: boolean; banner: boolean; name: boolean; bio: boolean } };
 const DEFAULT_IDENTITY: IdentityConfig = { avatarUrl: "", bannerUrl: "", name: "", bio: "", enabled: { avatar: false, banner: false, name: false, bio: false } };
@@ -301,7 +299,6 @@ function App() {
 
   const [economySettings, setEconomySettings] = useState<EconomySettings>(DEFAULT_ECONOMY);
   const [economyLeaderboard, setEconomyLeaderboard] = useState<Array<{ userId: string; balance: number }>>([]);
-  const [ticketSettings, setTicketSettings] = useState<TicketSettings>(DEFAULT_TICKETS);
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
@@ -752,7 +749,7 @@ function App() {
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
-    if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] }); }));
+    if (page === "tickets") requests.push(api<{ channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] }); }));
     if (page === "moderation") requests.push(api<{ punishmentDm?: typeof punishmentDm }>(`/servers/${guild}/punishment-dm`, token).then(result => { if (active && result.punishmentDm) setPunishmentDm(current => ({ ...current, ...result.punishmentDm })); }));
     if (page === "security") requests.push(api<{ security?: SecurityConfig }>(`/servers/${guild}/security`, token).then(result => { if (!active || !result.security) return; const next = { ...DEFAULT_SECURITY, ...result.security, antiSpam: { ...DEFAULT_SECURITY.antiSpam, ...(result.security.antiSpam || {}) }, antiFlood: { ...DEFAULT_SECURITY.antiFlood, ...(result.security.antiFlood || {}) }, antiLinks: { ...DEFAULT_SECURITY.antiLinks, ...(result.security.antiLinks || {}) }, antiMentions: { ...DEFAULT_SECURITY.antiMentions, ...(result.security.antiMentions || {}) }, blockedWords: { ...DEFAULT_SECURITY.blockedWords, ...(result.security.blockedWords || {}) } }; setSecurityConfig(next); setSavedSecuritySnapshot(JSON.stringify(next)); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; voiceConfigured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
