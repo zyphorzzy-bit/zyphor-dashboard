@@ -37,6 +37,7 @@ type Page =
   | "overview"
   | "servers"
   | "settings"
+  | "economy"
   | "moderation"
   | "security"
   | "tickets"
@@ -50,6 +51,9 @@ type Page =
   | "plans"
   | "owner"
   | "support";
+
+type EconomySettings = { enabled: boolean; transferEnabled: boolean; currencyName: string; dailyAmount: number; startingBalance: number; maxBalance: number; registeredAccounts?: number; transactionCount?: number };
+const DEFAULT_ECONOMY: EconomySettings = { enabled: true, transferEnabled: true, currencyName: "ZCoins", dailyAmount: 250, startingBalance: 0, maxBalance: 999999999999 };
 
 type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null };
 type TicketOptions = { channels: Array<{ id: string; name: string }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
@@ -295,6 +299,8 @@ function App() {
   const [serverOptions, setServerOptions] =
     useState<ServerOptions | null>(null);
 
+  const [economySettings, setEconomySettings] = useState<EconomySettings>(DEFAULT_ECONOMY);
+  const [economyLeaderboard, setEconomyLeaderboard] = useState<Array<{ userId: string; balance: number }>>([]);
   const [ticketSettings, setTicketSettings] = useState<TicketSettings>(DEFAULT_TICKETS);
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [securityConfig, setSecurityConfig] =
@@ -695,6 +701,15 @@ function App() {
 
 
   useEffect(() => {
+    if (page !== "economy" || !selected || !token) return;
+    let active = true;
+    api<{ economy?: EconomySettings; leaderboard?: Array<{ userId: string; balance: number }> }>(`/servers/${encodeURIComponent(selected.id)}/economy`, token)
+      .then(result => { if (!active) return; setEconomySettings({ ...DEFAULT_ECONOMY, ...(result.economy || {}) }); setEconomyLeaderboard(result.leaderboard || []); })
+      .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar a economia.", "error"); });
+    return () => { active = false; };
+  }, [page, selected?.id, token, notify]);
+
+  useEffect(() => {
     if (page !== "automation" || !selected || !token) return;
     let active = true;
     Promise.all([
@@ -834,6 +849,18 @@ function App() {
     } finally {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     }
+  }
+
+  async function saveEconomy(changes: Partial<EconomySettings>) {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ economy?: EconomySettings }>(`/servers/${encodeURIComponent(selected.id)}/economy`, token, { method: "PUT", body: JSON.stringify(changes) });
+      if (result.economy) setEconomySettings({ ...DEFAULT_ECONOMY, ...result.economy });
+      notify("Economia salva e sincronizada com os comandos do Gojo.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar a economia.", "error");
+    } finally { setBusy(false); }
   }
 
   async function savePlanRole() {
@@ -1395,6 +1422,7 @@ function App() {
           >
             Planos e recursos
           </NavButton>
+          <NavButton active={page === "economy"} icon={<CreditCard size={18} />} onClick={() => { if (selected) setPage("economy"); else go("servers"); }}>Economia ZCoins</NavButton>
           <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
           <NavButton active={page === "giveaways"} icon={<Gift size={18} />} onClick={() => { if (selected) setPage("giveaways"); else go("servers"); }}>Sorteios</NavButton>
           <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
@@ -1805,6 +1833,25 @@ function App() {
                   </button>}
                 </div>
               )}
+            </>
+          )}
+
+          {page === "economy" && (
+            <>
+              <div className="section-heading"><div><h2>Economia ZCoins</h2><p>Configurações persistidas no mesmo arquivo usado pelos comandos do Gojo.</p></div><span className={economySettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{economySettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a economia." /> : <>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Ativar economia</h3><p className="card-help">Controla recompensas, carteira, transferências e compras de cartas.</p></div><Toggle checked={economySettings.enabled} disabled={busy} onChange={value => void saveEconomy({ enabled: value })} /></div>
+                  <div className="security-master"><div><h3>Permitir transferências</h3><p className="card-help">Permite que membros enviem ZCoins uns aos outros com z.pagar.</p></div><Toggle checked={economySettings.transferEnabled} disabled={busy || !economySettings.enabled} onChange={value => void saveEconomy({ transferEnabled: value })} /></div>
+                  <label className="field-label">Nome da moeda<input value={economySettings.currencyName} maxLength={30} disabled={busy || !economySettings.enabled} onChange={event => setEconomySettings(current => ({ ...current, currencyName: event.target.value }))} /></label>
+                  <label className="field-label">Recompensa diária<input type="number" min="0" step="1" value={economySettings.dailyAmount} disabled={busy || !economySettings.enabled} onChange={event => setEconomySettings(current => ({ ...current, dailyAmount: Number(event.target.value) }))} /></label>
+                  <label className="field-label">Saldo inicial de novas carteiras<input type="number" min="0" step="1" value={economySettings.startingBalance} disabled={busy || !economySettings.enabled} onChange={event => setEconomySettings(current => ({ ...current, startingBalance: Number(event.target.value) }))} /></label>
+                  <label className="field-label">Saldo máximo por membro<input type="number" min="1" step="1" value={economySettings.maxBalance} disabled={busy || !economySettings.enabled} onChange={event => setEconomySettings(current => ({ ...current, maxBalance: Number(event.target.value) }))} /></label>
+                  <button className="primary-btn" disabled={busy || !economySettings.enabled} onClick={() => void saveEconomy({ currencyName: economySettings.currencyName, dailyAmount: economySettings.dailyAmount, startingBalance: economySettings.startingBalance, maxBalance: economySettings.maxBalance, transferEnabled: economySettings.transferEnabled })}>{busy ? "Salvando..." : "Salvar economia"}</button>
+                </div>
+                <div className="stats-grid"><Stat icon={<Users />} label="Carteiras registradas" value={String(economySettings.registeredAccounts || 0)} /><Stat icon={<Activity />} label="Transações registradas" value={String(economySettings.transactionCount || 0)} /><Stat icon={<CreditCard />} label="Recompensa diária" value={`${Number(economySettings.dailyAmount || 0).toLocaleString("pt-BR")} ${economySettings.currencyName}`} /></div>
+                <div className="content-card"><h3>Ranking de ZCoins</h3><p className="card-help">Saldo real das carteiras deste servidor.</p>{economyLeaderboard.length ? economyLeaderboard.map((item, index) => <div className="data-row" key={item.userId}><span><b>#{index + 1} · {item.userId === user?.id ? "Você" : "Membro"}</b><small>ID Discord: {item.userId}</small></span><strong>{item.balance.toLocaleString("pt-BR")} {economySettings.currencyName}</strong></div>) : <p className="muted">Ainda não existem carteiras no ranking.</p>}</div>
+              </>}
             </>
           )}
 
