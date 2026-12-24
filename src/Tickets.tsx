@@ -157,7 +157,7 @@ export default function Tickets({ guildId, token, channels, categories, roles, o
     if (!panelId) return false;
     if (draft.menus.length + draft.buttons.length === 0) {
       onNotice("Adicione pelo menos um botão ou select menu antes de salvar.", "error");
-      return;
+      return false;
     }
     setBusy(true);
     try {
