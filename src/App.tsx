@@ -981,16 +981,6 @@ function App() {
     } finally { setBusy(false); }
   }
 
-  async function saveTickets() {
-    if (!selected) return;
-    setBusy(true);
-    try {
-      const result = await api<{ tickets: TicketSettings }>(`/servers/${encodeURIComponent(selected.id)}/tickets`, token, { method: "PUT", body: JSON.stringify(ticketSettings) });
-      setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || ticketSettings) });
-      notify("Configuração de tickets salva.", "success");
-    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar os tickets.", "error"); }
-    finally { setBusy(false); }
-  }
 
   async function saveSecurity() {
     if (!selected) return;
