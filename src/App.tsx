@@ -1940,45 +1940,63 @@ function App() {
 
           {page === "automation" && (
             <>
-              <div className="section-heading">
-                <div><h2>Logs automáticos</h2><p>Crie a estrutura uma vez e controle cada tipo de registro.</p></div>
-                <span className={logsConfig?.enabled ? "status-pill is-on" : "status-pill is-off"}>{logsConfig?.enabled ? "ATIVO" : "DESATIVADO"}</span>
+              <div className="section-heading logs-page-heading">
+                <div><span className="logs-eyebrow">ZYPhor / CONTROLE DO SERVIDOR</span><h2>Central de logs</h2><p>Um histórico organizado de tudo o que acontece no servidor.</p></div>
+                <span className={logsConfig?.enabled ? "status-pill is-on" : "status-pill is-off"}>{logsConfig?.enabled ? "SISTEMA ATIVO" : "SISTEMA DESATIVADO"}</span>
               </div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar os módulos automáticos." /> : (
                 <>
-                  <div className="content-card">
-                    <h3>Configuração automática</h3>
-                    <p className="card-help">Um clique cria a categoria logs・ZYPhor e os seis canais privados. Administradores do servidor continuam tendo acesso; os cargos selecionados também poderão visualizar.</p>
-                    <button className="primary-btn" disabled={busy} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar todos os logs automaticamente"}</button>
-                    {logsConfig?.categoryId && <small>Estrutura criada. Você pode desligar registros individuais sem apagar os canais.</small>}
+                  <div className="logs-setup-card">
+                    <div className="logs-setup-mark"><Activity size={22} /></div>
+                    <div className="logs-setup-copy"><span className="logs-eyebrow">CONFIGURAÇÃO INICIAL</span><h3>Estrutura de registros</h3><p>Crie ou sincronize a categoria logs・ZYPhor com seis canais privados. Administradores e cargos autorizados poderão visualizar os registros.</p></div>
+                    <button className="primary-btn" disabled={busy} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Sincronizar canais" : "Criar central de logs"}</button>
                   </div>
                   {logsConfig?.categoryId && (
-                    <div className="content-card">
-                      <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desligado significa que nenhum evento novo será registrado.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
-                      <div className="security-fields">
-                        {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"]] as const).map(([key,label]) => (
-                          <div className="security-master" key={key}><span>{label}</span><Toggle checked={logsConfig.enabledTypes?.[key] !== false} disabled={!logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
+                    <>
+                      <div className="logs-summary-grid">
+                        {([["messages","Mensagens","Edições e exclusões"],["members","Membros","Entradas e saídas"],["moderation","Moderação","Ações da equipe"],["server","Servidor","Canais e cargos"],["voice","Chamadas","Movimentação em voz"],["security","Segurança","Filtros e proteções"]] as const).map(([key,label,description]) => (
+                          <div className={logsConfig.enabledTypes?.[key] === false ? "logs-summary-item is-muted" : "logs-summary-item"} key={key}>
+                            <span className="logs-summary-dot" /><div><b>{label}</b><small>{description}</small></div><strong>{logsConfig.enabledTypes?.[key] === false ? "OFF" : "ON"}</strong>
+                          </div>
                         ))}
-
-                        {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"]] as const).map(([key,label]) => (
-                          <label className="field-label" key={key}>{label}
-                            <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value } })}>
-                              {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
-                            </select>
-                          </label>
-                        ))}
-                        <label className="field-label">Cargos que podem visualizar os logs
-                          <select multiple disabled={!logsConfig.enabled} value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
-                            {automationRoles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
-                          </select>
-                        </label>
-                        <label className="field-label">Retenção do histórico
-                          <select disabled={!logsConfig.enabled} value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
-                            <option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option><option value={365}>365 dias</option>
-                          </select>
-                        </label>
                       </div>
-                    </div>
+                      <div className="content-card logs-control-card">
+                        <div className="logs-master">
+                          <div><span className="logs-eyebrow">CONTROLE GERAL</span><h3>Registros automáticos</h3><p className="card-help">Desative o sistema para pausar todos os novos registros sem apagar os canais nem o histórico.</p></div>
+                          <Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} />
+                        </div>
+                        <div className="logs-subheading"><h3>Tipos de registro</h3><p>Escolha quais acontecimentos o Gojo deve acompanhar.</p></div>
+                        <div className="logs-type-grid">
+                          {([["messages","Mensagens","Edições e exclusões"],["members","Membros","Entradas, saídas e perfil"],["moderation","Moderação","Punições e ações administrativas"],["server","Servidor","Canais, cargos e alterações"],["voice","Chamadas","Entrada e saída de voz"],["security","Segurança","Anti-spam e filtros"]] as const).map(([key,label,description]) => (
+                            <div className="logs-type-card" key={key}><div><b>{label}</b><small>{description}</small></div><Toggle checked={logsConfig.enabledTypes?.[key] !== false} disabled={!logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
+                          ))}
+                        </div>
+                        <div className="logs-subheading"><h3>Destino de cada registro</h3><p>Selecione em qual canal cada categoria será publicada.</p></div>
+                        <div className="logs-channel-grid">
+                          {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Chamadas"],["security","Segurança"]] as const).map(([key,label]) => (
+                            <label className="field-label logs-channel-field" key={key}><span>{label}</span>
+                              <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value } })}>
+                                <option value="">Selecione um canal</option>
+                                {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                              </select>
+                            </label>
+                          ))}
+                        </div>
+                        <div className="logs-subheading"><h3>Acesso e armazenamento</h3><p>Controle quem pode consultar e por quanto tempo o histórico será mantido.</p></div>
+                        <div className="logs-advanced-grid">
+                          <label className="field-label">Cargos autorizados
+                            <select multiple disabled={!logsConfig.enabled} value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
+                              {automationRoles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                            </select><small>Use Ctrl ou toque para selecionar mais de um cargo.</small>
+                          </label>
+                          <label className="field-label">Tempo de retenção
+                            <select disabled={!logsConfig.enabled} value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
+                              <option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option><option value={365}>365 dias</option>
+                            </select><small>O histórico antigo é removido automaticamente.</small>
+                          </label>
+                        </div>
+                      </div>
+                    </>
                   )}
                   <div className="section-heading"><div><h2>Username Sniper</h2><p>Registra alterações de usernames observadas dos membros no fórum do servidor.</p></div><span className="plan-pill">{sniperAvailable ? "VIP" : "BLOQUEADO"}</span></div>
                   <div className="content-card">
